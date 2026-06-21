@@ -1,0 +1,958 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js"></script>
+
+<style>
+    :root {
+        --primary-dark: #00122e;
+        --accent-cyan: #00f2fe;
+        --accent-blue: #4facfe;
+        --danger-red: #ff4b2b;
+        --success-green: #1d976c;
+        --warning-orange: #ffa502;
+        --critical-purple: #9d4edd;
+    }
+
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    .pattern-wrapper {
+        background: linear-gradient(135deg, rgba(0, 18, 46, 0.95), rgba(0, 18, 46, 0.95));
+        min-height: 100vh;
+        padding: 30px 20px;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .ieee-dashboard {
+        max-width: 1600px;
+        margin: 0 auto;
+        color: white;
+    }
+
+    .dashboard-header {
+        text-align: center;
+        margin-bottom: 40px;
+        border-bottom: 2px solid var(--accent-cyan);
+        padding-bottom: 20px;
+    }
+
+    .dashboard-header h1 {
+        font-size: 2.5rem;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        background: linear-gradient(to right, var(--accent-cyan), var(--accent-blue));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 5px;
+    }
+
+    .dashboard-header p {
+        color: #aaa;
+        font-size: 1rem;
+        letter-spacing: 1px;
+    }
+
+    .control-section {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .run-analysis-btn {
+        background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+        border: none;
+        color: white;
+        padding: 12px 30px;
+        border-radius: 8px;
+        font-size: 1rem;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .run-analysis-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(0, 242, 254, 0.3);
+    }
+
+    .run-analysis-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .loading-spinner {
+        display: none;
+        color: var(--accent-cyan);
+        font-weight: bold;
+    }
+
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+
+    .dashboard-card {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(0, 242, 254, 0.2);
+        border-radius: 15px;
+        padding: 20px;
+        backdrop-filter: blur(10px);
+        transition: all 0.3s ease;
+    }
+
+    .dashboard-card:hover {
+        border-color: var(--accent-cyan);
+        box-shadow: 0 10px 30px rgba(0, 242, 254, 0.1);
+        transform: translateY(-5px);
+    }
+
+    .card-title {
+        color: var(--accent-cyan);
+        font-size: 1.2rem;
+        margin-bottom: 15px;
+        font-weight: bold;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .card-icon {
+        font-size: 2rem;
+        margin-right: 10px;
+    }
+
+    .overview-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 10px;
+    }
+
+    .stat-box {
+        background: rgba(0, 242, 254, 0.1);
+        border-left: 3px solid var(--accent-cyan);
+        padding: 12px;
+        border-radius: 6px;
+        text-align: center;
+    }
+
+    .stat-value {
+        font-size: 1.8rem;
+        color: var(--accent-cyan);
+        font-weight: bold;
+    }
+
+    .stat-label {
+        color: #aaa;
+        font-size: 0.75rem;
+        margin-top: 3px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .chart-container {
+        position: relative;
+        height: 350px;
+        margin-top: 20px;
+    }
+
+    .chart-container-small {
+        position: relative;
+        height: 250px;
+        margin-top: 15px;
+    }
+
+    .no-data {
+        text-align: center;
+        color: #999;
+        padding: 40px;
+        font-style: italic;
+    }
+
+    .risk-badge {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 3px;
+        font-size: 0.75rem;
+        font-weight: bold;
+        margin-top: 5px;
+    }
+
+    .risk-critical {
+        background: var(--critical-purple);
+        color: white;
+    }
+
+    .risk-high {
+        background: var(--danger-red);
+        color: white;
+    }
+
+    .risk-medium {
+        background: var(--warning-orange);
+        color: white;
+    }
+
+    .risk-low {
+        background: var(--success-green);
+        color: white;
+    }
+
+    .threat-item {
+        background: rgba(0, 242, 254, 0.05);
+        padding: 10px;
+        border-left: 2px solid var(--accent-cyan);
+        margin: 8px 0;
+        border-radius: 4px;
+        font-size: 0.9rem;
+        color: #ddd;
+    }
+
+    .threat-item strong {
+        color: var(--accent-cyan);
+    }
+
+    @media (max-width: 768px) {
+        .dashboard-header h1 {
+            font-size: 1.8rem;
+        }
+
+        .dashboard-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .overview-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .chart-container {
+            height: 250px;
+        }
+    }
+</style>
+
+<div class="pattern-wrapper">
+    <div class="ieee-dashboard">
+        <div class="dashboard-header">
+            <h1>🔬 Real Data-Driven Cybersecurity Pattern Analysis</h1>
+            <p>IEEE Research Style - Enterprise SOC Dashboard with Actual Dataset Analysis</p>
+            <p style="margin-top: 10px; color: var(--accent-cyan); font-weight: bold;">
+                📊 Analyzing Sector: <span id="sectorDisplay">Banking</span>
+            </p>
+        </div>
+
+        <div class="control-section">
+            <button class="run-analysis-btn" onclick="runOverallAnalysis()">
+                <i class="fas fa-play"></i> Run Overall Analysis (Entire Sector)
+            </button>
+            <button class="run-analysis-btn" style="background: linear-gradient(135deg, #9d4edd, #c44569);" onclick="showPortTable()">
+                <i class="fas fa-filter"></i> Select Port for Analysis
+            </button>
+            <div class="loading-spinner" id="loadingSpinner">
+                <i class="fas fa-spinner fa-spin"></i> Analyzing Real Data from <span id="analyzingSector">Banking</span>...
+            </div>
+        </div>
+
+        <!-- PORT SELECTION TABLE -->
+        <div id="portSelectionDiv" style="display: none; margin-bottom: 30px;">
+            <div class="dashboard-card" style="grid-column: 1 / -1;">
+                <div class="card-title"><span class="card-icon">🔌</span>Select a Port for Detailed Analysis</div>
+                <div style="overflow-x: auto; max-height: 400px;">
+                    <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+                        <thead>
+                            <tr style="border-bottom: 2px solid var(--accent-cyan); background: rgba(0, 242, 254, 0.1);">
+                                <th style="padding: 12px; text-align: left; color: var(--accent-cyan);">Port Number</th>
+                                <th style="padding: 12px; text-align: center; color: var(--accent-cyan);">Frequency</th>
+                                <th style="padding: 12px; text-align: center; color: var(--accent-cyan);">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="portTableBody">
+                            <tr><td colspan="3" style="padding: 20px; text-align: center; color: #999;">Click "Select Port for Analysis" to load ports</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="analysisContent" style="display: none;">
+
+            <!-- MODULE 1: ATTACK OVERVIEW PANEL - REAL DATA -->
+            <div class="dashboard-card" style="grid-column: 1 / -1;">
+                <div class="card-title"><span class="card-icon">📊</span>Attack Overview Panel - Real Dataset Analysis</div>
+                <div class="overview-grid">
+                    <div class="stat-box">
+                        <div class="stat-value" id="totalRecords">0</div>
+                        <div class="stat-label">Total Records</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="secureCount">0</div>
+                        <div class="stat-label">Secure Traffic</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="suspiciousCount">0</div>
+                        <div class="stat-label">Suspicious</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="hiddenCount">0</div>
+                        <div class="stat-label">Hidden Traffic</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="totalAttacks">0</div>
+                        <div class="stat-label">Total Attacks</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="avgConfidence">0%</div>
+                        <div class="stat-label">Avg Confidence</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="mostFrequent" style="font-size: 0.9rem;">N/A</div>
+                        <div class="stat-label">Top Attack</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="mostPort">N/A</div>
+                        <div class="stat-label">Top Port</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODULE 2: ATTACK TYPE DISTRIBUTION - REAL DATA -->
+            <div class="dashboard-card">
+                <div class="card-title"><span class="card-icon">📈</span>Attack Type Distribution (Real Data)</div>
+                <p style="color: #aaa; font-size: 0.85rem; margin-bottom: 10px;">Shows only attacks actually detected in dataset</p>
+                <div class="chart-container">
+                    <canvas id="attackDistributionChart"></canvas>
+                </div>
+            </div>
+
+            <!-- MODULE 3: RISK LEVEL DISTRIBUTION -->
+            <div class="dashboard-card">
+                <div class="card-title"><span class="card-icon">⚠️</span>Risk Level Distribution</div>
+                <div class="chart-container-small">
+                    <canvas id="riskDistributionChart"></canvas>
+                </div>
+            </div>
+
+            <!-- MODULE 4: PORT THREAT ANALYSIS -->
+            <div class="dashboard-card">
+                <div class="card-title"><span class="card-icon">🎯</span>Top Ports by Frequency</div>
+                <div class="chart-container-small">
+                    <canvas id="portThreatChart"></canvas>
+                </div>
+            </div>
+
+            <!-- MODULE 6: PROTOCOL ANALYSIS -->
+            <div class="dashboard-card">
+                <div class="card-title"><span class="card-icon">🔗</span>Protocol Distribution</div>
+                <div class="chart-container-small">
+                    <canvas id="protocolChart"></canvas>
+                </div>
+            </div>
+
+            <!-- MODULE 7: TCP FLAG ANALYSIS -->
+            <div class="dashboard-card">
+                <div class="card-title"><span class="card-icon">🚩</span>TCP Flag Analysis</div>
+                <div id="flagAnalysisContent" style="font-size: 0.9rem; color: #ddd;">
+                    <p style="color: #aaa;">Top TCP flags detected in dataset...</p>
+                </div>
+            </div>
+
+            <!-- MODULE 8: THREAT INTELLIGENCE INSIGHTS -->
+            <div class="dashboard-card" style="grid-column: 1 / -1;">
+                <div class="card-title"><span class="card-icon">🛡️</span>Threat Intelligence Insights (Real Data)</div>
+                <div id="threatInsightsContent" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                    <div class="threat-item">
+                        <strong>Most Frequent Attack:</strong><br>
+                        <span id="insightFreqAttack">Analyzing...</span>
+                    </div>
+                    <div class="threat-item">
+                        <strong>Highest Risk Attack:</strong><br>
+                        <span id="insightHighestRisk">Analyzing...</span>
+                    </div>
+                    <div class="threat-item">
+                        <strong>Most Targeted Port:</strong><br>
+                        <span id="insightTopPort">Analyzing...</span>
+                    </div>
+                    <div class="threat-item">
+                        <strong>Most Used Protocol:</strong><br>
+                        <span id="insightTopProtocol">Analyzing...</span>
+                    </div>
+                    <div class="threat-item">
+                        <strong>Threat Severity:</strong><br>
+                        <span id="insightThreatSeverity">Analyzing...</span>
+                    </div>
+                    <div class="threat-item">
+                        <strong>Analysis Coverage:</strong><br>
+                        <span id="insightCoverage">Analyzing...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODULE 9: THREAT INTELLIGENCE MATRIX -->
+            <div class="dashboard-card" style="grid-column: 1 / -1;">
+                <div class="card-title"><span class="card-icon">📋</span>Threat Intelligence Matrix (Actual Detected Threats)</div>
+                <div id="threatMatrixContent" style="overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+                        <thead>
+                            <tr style="border-bottom: 2px solid var(--accent-cyan);">
+                                <th style="padding: 10px; text-align: left; color: var(--accent-cyan);">Attack Name</th>
+                                <th style="padding: 10px; text-align: center; color: var(--accent-cyan);">Risk</th>
+                                <th style="padding: 10px; text-align: center; color: var(--accent-cyan);">Confidence</th>
+                                <th style="padding: 10px; text-align: center; color: var(--accent-cyan);">Port</th>
+                                <th style="padding: 10px; text-align: center; color: var(--accent-cyan);">Protocol</th>
+                                <th style="padding: 10px; text-align: center; color: var(--accent-cyan);">Frequency</th>
+                            </tr>
+                        </thead>
+                        <tbody id="threatTableBody">
+                            <tr><td colspan="6" style="padding: 20px; text-align: center; color: #999;">Loading real data...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ANALYSIS STATISTICS -->
+            <div class="dashboard-card" style="grid-column: 1 / -1;">
+                <div class="card-title"><span class="card-icon">📊</span>Analysis Statistics & Data Quality</div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                    <div class="threat-item">
+                        <strong>Total Records Analyzed:</strong><br>
+                        <span id="statsTotal">0</span>
+                    </div>
+                    <div class="threat-item">
+                        <strong>Successfully Classified:</strong><br>
+                        <span id="statsClassified">0</span>
+                    </div>
+                    <div class="threat-item">
+                        <strong>Unknown/Low Confidence:</strong><br>
+                        <span id="statsUnknown">0</span>
+                    </div>
+                    <div class="threat-item">
+                        <strong>Data Quality:</strong><br>
+                        <span id="statsQuality">0%</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div id="noDataMessage" class="no-data">
+            <p><i class="fas fa-info-circle"></i> Click "Run Data Analysis" to start analyzing your dataset</p>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    let analysisData = null;
+    let charts = {};
+    let allPortsData = {};
+
+    async function runOverallAnalysis() {
+        try {
+            const sector = localStorage.getItem('selectedSector') || 'Banking';
+            const uploadedFile = localStorage.getItem('uploadedFileId');
+
+            // 🔍 UPDATE DISPLAY TO SHOW WHICH SECTOR IS BEING ANALYZED
+            document.getElementById('sectorDisplay').textContent = sector;
+            document.getElementById('analyzingSector').textContent = sector;
+            document.getElementById('portSelectionDiv').style.display = 'none';
+
+            document.querySelector('.run-analysis-btn').disabled = true;
+            document.getElementById('loadingSpinner').style.display = 'inline';
+            document.getElementById('analysisContent').style.display = 'none';
+            document.getElementById('noDataMessage').style.display = 'block';
+
+            const response = await fetch('/run_pattern_analysis', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    'sector': sector,
+                    'file': uploadedFile
+                })
+            });
+
+            const data = await response.json();
+            analysisData = data;
+
+            if (data.error) {
+                alert('Error: ' + data.error);
+                throw new Error(data.error);
+            }
+
+            displayAnalysis(data);
+            
+            document.getElementById('loadingSpinner').style.display = 'none';
+            document.getElementById('noDataMessage').style.display = 'none';
+            document.getElementById('analysisContent').style.display = 'block';
+            document.querySelector('.run-analysis-btn').disabled = false;
+
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Error during analysis: ' + error.message);
+            document.querySelector('.run-analysis-btn').disabled = false;
+            document.getElementById('loadingSpinner').style.display = 'none';
+        }
+    }
+
+    async function showPortTable() {
+        try {
+            const sector = localStorage.getItem('selectedSector') || 'Banking';
+            const uploadedFile = localStorage.getItem('uploadedFileId');
+
+            document.getElementById('loadingSpinner').style.display = 'inline';
+            document.getElementById('loadingSpinner').innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading ports from ' + sector + '...';
+
+            const response = await fetch('/run_pattern_analysis', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    'sector': sector,
+                    'file': uploadedFile
+                })
+            });
+
+            const data = await response.json();
+            
+            if (data.error) {
+                alert('Error: ' + data.error);
+                return;
+            }
+
+            // Store ports data
+            allPortsData = data.top_ports;
+            
+            // Display port table
+            displayPortTable(data.top_ports);
+            document.getElementById('portSelectionDiv').style.display = 'block';
+            document.getElementById('analysisContent').style.display = 'none';
+            document.getElementById('noDataMessage').style.display = 'none';
+
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Error loading ports: ' + error.message);
+        } finally {
+            document.getElementById('loadingSpinner').style.display = 'none';
+        }
+    }
+
+    function displayPortTable(ports) {
+        const tbody = document.getElementById('portTableBody');
+        tbody.innerHTML = '';
+
+        if (!ports || ports.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="3" style="padding: 20px; text-align: center; color: #999;">No ports found</td></tr>';
+            return;
+        }
+
+        ports.forEach(port => {
+            const [portNum, frequency] = port;
+            const row = tbody.insertRow();
+            row.style.borderBottom = '1px solid rgba(0, 242, 254, 0.1)';
+            row.innerHTML = `
+                <td style="padding: 12px; color: #ddd;"><strong>${portNum}</strong></td>
+                <td style="padding: 12px; text-align: center; color: var(--accent-cyan); font-weight: bold;">${frequency}</td>
+                <td style="padding: 12px; text-align: center;">
+                    <button class="run-analysis-btn" style="padding: 8px 16px; font-size: 0.85rem; width: auto;" onclick="analyzePort('${portNum}')">
+                        <i class="fas fa-magnifying-glass"></i> Analyze
+                    </button>
+                </td>
+            `;
+        });
+    }
+
+    async function analyzePort(port) {
+        try {
+            const sector = localStorage.getItem('selectedSector') || 'Banking';
+            const uploadedFile = localStorage.getItem('uploadedFileId');
+
+            document.getElementById('loadingSpinner').style.display = 'inline';
+            document.getElementById('loadingSpinner').innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analyzing Port ' + port + ' traffic...';
+
+            // Fetch port-specific analysis from backend
+            const response = await fetch('/analyze_port', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    'sector': sector,
+                    'port': port,
+                    'file': uploadedFile
+                })
+            });
+
+            const data = await response.json();
+            
+            if (data.error) {
+                alert('Error: ' + data.error);
+                return;
+            }
+
+            analysisData = data;
+            displayPortAnalysis(data, port);
+            
+            document.getElementById('portSelectionDiv').style.display = 'none';
+            document.getElementById('analysisContent').style.display = 'block';
+
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Error analyzing port: ' + error.message);
+        } finally {
+            document.getElementById('loadingSpinner').style.display = 'none';
+        }
+    }
+
+    function displayPortAnalysis(data, port) {
+        // ✅ SAVE PORT ANALYSIS DATA TO LOCALSTORAGE
+        const portAnalysisData = {
+            ...data,
+            port_analyzed: port,
+            timestamp: new Date().toISOString()
+        };
+        localStorage.setItem('portAnalysisData', JSON.stringify(portAnalysisData));
+        console.log('💾 Port analysis data saved for port:', port);
+        
+        // Update header to show port-specific analysis
+        document.getElementById('totalRecords').textContent = data.port_records || 0;
+        document.getElementById('secureCount').textContent = data.port_secure || 0;
+        document.getElementById('suspiciousCount').textContent = data.port_suspicious || 0;
+        document.getElementById('hiddenCount').textContent = data.port_hidden || 0;
+        document.getElementById('totalAttacks').textContent = data.port_attacks || 0;
+        document.getElementById('avgConfidence').textContent = (data.port_avg_confidence || 0).toFixed(1) + '%';
+        document.getElementById('mostFrequent').textContent = data.port_most_frequent_attack || 'None';
+        document.getElementById('mostPort').textContent = port;
+
+        // Add port indicator to header
+        const analysisContent = document.getElementById('analysisContent');
+        let portHeader = analysisContent.querySelector('.port-indicator');
+        if (!portHeader) {
+            portHeader = document.createElement('div');
+            portHeader.className = 'port-indicator';
+            portHeader.style.cssText = 'background: rgba(157, 78, 221, 0.2); border: 2px solid #9d4edd; padding: 15px; border-radius: 8px; margin-bottom: 20px; text-align: center; color: #9d4edd; font-weight: bold; font-size: 1.1rem;';
+            analysisContent.insertBefore(portHeader, analysisContent.firstChild);
+        }
+        portHeader.innerHTML = `🔌 Port-Specific Analysis: <span style="color: #00f2fe;">Port ${port}</span>`;
+
+        displayPortCharts(data, port);
+        displayPortStatistics(data);
+    }
+
+    function displayPortCharts(data, port) {
+        // Attack distribution for this port
+        if (data.port_attacks_distribution) {
+            displayAttackDistribution(data.port_attacks_distribution);
+        }
+
+        if (data.port_risk_distribution) {
+            displayRiskDistribution(data.port_risk_distribution);
+        }
+
+        if (data.port_protocols) {
+            displayProtocolChart(data.port_protocols);
+        }
+    }
+
+    function displayPortStatistics(data) {
+        document.getElementById('statsTotal').textContent = data.port_records || 0;
+        document.getElementById('statsClassified').textContent = data.port_classified || 0;
+        document.getElementById('statsUnknown').textContent = data.port_unknown || 0;
+        document.getElementById('statsQuality').textContent = (data.port_quality || 0).toFixed(1) + '%';
+    }
+
+    function displayAnalysis(data) {
+        // Remove any port indicator
+        const portHeader = document.querySelector('.port-indicator');
+        if (portHeader) portHeader.remove();
+
+        // ✅ SAVE ANALYSIS DATA TO LOCALSTORAGE FOR REPORTS
+        localStorage.setItem('patternAnalysisData', JSON.stringify(data));
+        localStorage.setItem('patternAnalysisTimestamp', new Date().toISOString());
+        
+        console.log('💾 Analysis data saved to localStorage for reports');
+
+        // MODULE 1: Overview
+        document.getElementById('totalRecords').textContent = data.overview.total_records;
+        document.getElementById('secureCount').textContent = data.overview.secure_traffic;
+        document.getElementById('suspiciousCount').textContent = data.overview.suspicious_traffic;
+        document.getElementById('hiddenCount').textContent = data.overview.hidden_traffic;
+        document.getElementById('totalAttacks').textContent = data.overview.total_attacks;
+        document.getElementById('avgConfidence').textContent = data.overview.avg_confidence.toFixed(1) + '%';
+        document.getElementById('mostFrequent').textContent = data.overview.most_frequent_attack || 'None';
+        document.getElementById('mostPort').textContent = data.overview.most_targeted_port;
+
+        // MODULE 2: Attack Distribution - REAL DATA ONLY
+        displayAttackDistribution(data.attack_distribution);
+
+        // MODULE 3: Risk Distribution
+        displayRiskDistribution(data.risk_distribution);
+
+        // MODULE 4: Port Threat
+        displayPortThreatChart(data.top_ports);
+
+        // MODULE 6: Protocol
+        displayProtocolChart(data.protocol_distribution);
+
+        // MODULE 7: TCP Flags
+        displayFlagAnalysis(data.flag_distribution);
+
+        // MODULE 8: Threat Insights
+        displayThreatInsights(data.overview);
+
+        // MODULE 9: Threat Matrix
+        displayThreatMatrix(data.threat_matrix);
+
+        // Analysis Statistics
+        displayStatistics(data);
+    }
+
+    function displayAttackDistribution(attacks) {
+        const labels = Object.keys(attacks);
+        const values = Object.values(attacks);
+
+        if (labels.length === 0) {
+            document.getElementById('attackDistributionChart').parentElement.innerHTML = 
+                '<p style="color: #999; text-align: center; padding: 40px;">No suspicious or hidden traffic detected in dataset</p>';
+            return;
+        }
+
+        if (charts.attackDistribution) charts.attackDistribution.destroy();
+
+        const ctx = document.getElementById('attackDistributionChart').getContext('2d');
+        charts.attackDistribution = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Real Attack Frequency',
+                    data: values,
+                    backgroundColor: [
+                        '#ff4b2b', '#ff9f43', '#ffa502', '#ff6b9d', '#c44569',
+                        '#9d4edd', '#5a189a', '#3c096c', '#5e548e', '#d291bc'
+                    ],
+                    borderColor: '#00f2fe',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: 'y',
+                plugins: {
+                    legend: {labels: {color: '#fff', font: {size: 12}}}
+                },
+                scales: {
+                    x: {grid: {color: 'rgba(0,242,254,0.1)'}, ticks: {color: '#fff'}},
+                    y: {grid: {display: false}, ticks: {color: '#fff'}}
+                }
+            }
+        });
+    }
+
+    function displayRiskDistribution(risks) {
+        const labels = Object.keys(risks);
+        const values = Object.values(risks);
+
+        if (charts.riskDistribution) charts.riskDistribution.destroy();
+
+        const ctx = document.getElementById('riskDistributionChart').getContext('2d');
+        charts.riskDistribution = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: values,
+                    backgroundColor: ['#1d976c', '#ffa502', '#ff4b2b', '#9d4edd'],
+                    borderColor: '#00122e',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {labels: {color: '#fff'}}
+                }
+            }
+        });
+    }
+
+    function displayPortThreatChart(topPorts) {
+        if (charts.portThreat) charts.portThreat.destroy();
+
+        const ports = topPorts.map(p => 'Port ' + p[0]);
+        const counts = topPorts.map(p => p[1]);
+
+        const ctx = document.getElementById('portThreatChart').getContext('2d');
+        charts.portThreat = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ports,
+                datasets: [{
+                    label: 'Frequency',
+                    data: counts,
+                    backgroundColor: '#00f2fe',
+                    borderColor: '#4facfe',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {labels: {color: '#fff'}}
+                },
+                scales: {
+                    y: {grid: {color: 'rgba(0,242,254,0.1)'}, ticks: {color: '#fff'}},
+                    x: {grid: {display: false}, ticks: {color: '#fff'}}
+                }
+            }
+        });
+    }
+
+    function displayProtocolChart(protocols) {
+        if (charts.protocol) charts.protocol.destroy();
+
+        const labels = Object.keys(protocols);
+        const values = Object.values(protocols);
+
+        const ctx = document.getElementById('protocolChart').getContext('2d');
+        charts.protocol = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: values,
+                    backgroundColor: ['#00f2fe', '#4facfe', '#ff4b2b', '#1d976c'],
+                    borderColor: '#00122e',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {labels: {color: '#fff'}}
+                }
+            }
+        });
+    }
+
+    function displayFlagAnalysis(flags) {
+        let html = '';
+        const sortedFlags = Object.entries(flags).sort((a, b) => b[1] - a[1]).slice(0, 10);
+        const total = Object.values(flags).reduce((a, b) => a + b, 0);
+
+        sortedFlags.forEach(([flag, count]) => {
+            const percentage = ((count / total) * 100).toFixed(1);
+            html += `<div class="threat-item"><strong>${flag}:</strong> ${count} (${percentage}%)</div>`;
+        });
+
+        document.getElementById('flagAnalysisContent').innerHTML = html || '<p style="color: #999;">No flag data detected</p>';
+    }
+
+    function displayThreatInsights(overview) {
+        document.getElementById('insightFreqAttack').textContent = overview.most_frequent_attack || 'None Detected';
+        document.getElementById('insightHighestRisk').textContent = overview.highest_risk_attack || 'None Detected';
+        document.getElementById('insightTopPort').textContent = overview.most_targeted_port || 'N/A';
+        document.getElementById('insightTopProtocol').textContent = overview.most_used_protocol || 'N/A';
+        document.getElementById('insightThreatSeverity').textContent = analysisData.threat_severity.toFixed(1) + '% (' + analysisData.threat_level + ')';
+        const coverage = overview.total_records > 0 ? ((analysisData.analysis_results_count / overview.total_records) * 100).toFixed(1) : 0;
+        document.getElementById('insightCoverage').textContent = coverage + '% Records Analyzed';
+    }
+
+    function displayThreatMatrix(threatMatrix) {
+        const tbody = document.getElementById('threatTableBody');
+        tbody.innerHTML = '';
+
+        if (!threatMatrix || threatMatrix.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" style="padding: 20px; text-align: center; color: #999;">No threat detections found</td></tr>';
+            return;
+        }
+
+        threatMatrix.forEach(threat => {
+            const riskClass = `risk-${threat.risk.toLowerCase()}`;
+            const row = tbody.insertRow();
+            row.style.cursor = 'pointer';
+            row.style.transition = 'all 0.3s ease';
+            row.innerHTML = `
+                <td style="padding: 10px; color: #ddd;">${threat.attack}</td>
+                <td style="padding: 10px; text-align: center;"><span class="risk-badge ${riskClass}">${threat.risk}</span></td>
+                <td style="padding: 10px; text-align: center; color: #fff;">${threat.confidence}%</td>
+                <td style="padding: 10px; text-align: center; color: #aaa;">${threat.port}</td>
+                <td style="padding: 10px; text-align: center; color: #aaa;">${threat.protocol}</td>
+                <td style="padding: 10px; text-align: center; color: var(--accent-cyan); font-weight: bold;">${threat.frequency}</td>
+            `;
+            
+            // Add click handler to view threat intelligence
+            row.onclick = () => viewThreatIntelligence(threat);
+            
+            // Hover effect
+            row.onmouseover = () => {
+                row.style.backgroundColor = 'rgba(0, 242, 254, 0.1)';
+                row.style.borderLeft = '3px solid var(--accent-cyan)';
+            };
+            row.onmouseout = () => {
+                row.style.backgroundColor = '';
+                row.style.borderLeft = '';
+            };
+        });
+    }
+
+    function viewThreatIntelligence(threat) {
+        console.log('Viewing threat intelligence for:', threat);
+        
+        // Store the threat data for the threat intelligence page
+        // Find a sample instance of this threat from analysis results
+        const analysisData = JSON.parse(localStorage.getItem('patternAnalysisData') || '{}');
+        
+        // Create a representative threat data object with values from threat_matrix
+        const threatData = {
+            detected_attack: threat.attack,
+            risk_level: threat.risk,
+            confidence_score: threat.confidence,
+            port: threat.port,
+            protocol: threat.protocol,
+            src_ip: 'Aggregated Threat',
+            dst_ip: 'See Pattern Analysis',
+            traffic_status: 'Suspicious',
+            timestamp: new Date().toISOString()
+        };
+        
+        localStorage.setItem('selectedThreatData', JSON.stringify(threatData));
+        
+        // Navigate to threat intelligence page
+        window.location.href = '/threat_intelligence';
+    }
+
+
+    function displayStatistics(data) {
+        const total = data.overview.total_records;
+        const classified = data.analysis_results_count;
+        const unknown = data.attack_validation.unknown_suspicious + data.attack_validation.low_confidence;
+        const quality = total > 0 ? ((classified / total) * 100).toFixed(1) : 0;
+
+        document.getElementById('statsTotal').textContent = total;
+        document.getElementById('statsClassified').textContent = classified;
+        document.getElementById('statsUnknown').textContent = unknown;
+        document.getElementById('statsQuality').textContent = quality + '%';
+    }
+
+    // Missing runFullAnalysis function - delegate to runOverallAnalysis
+    function runFullAnalysis() {
+        runOverallAnalysis();
+    }
+
+    // Auto-load if returning from traffic analysis
+    if (localStorage.getItem('runPatternAnalysis')) {
+        localStorage.removeItem('runPatternAnalysis');
+        runOverallAnalysis();
+    }
+</script>
+
+{% endblock %}

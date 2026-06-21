@@ -1,0 +1,604 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+    :root {
+        --primary-dark: #00122e;
+        --accent-cyan: #00f2fe;
+        --accent-blue: #4facfe;
+        --danger-red: #ff4b2b;
+        --success-green: #1d976c;
+    }
+
+    .demo-wrapper {
+        background: linear-gradient(135deg, rgba(0, 18, 46, 0.9), rgba(0, 18, 46, 0.9)), url('{{ bg_img }}');
+        background-size: cover; background-position: center; background-attachment: fixed;
+        min-height: 90vh; padding: 40px 20px; border-radius: 20px; overflow-y: auto;
+    }
+
+    .glass-dashboard {
+        background: rgba(255, 255, 255, 0.07); backdrop-filter: blur(15px);
+        -webkit-backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 25px; padding: 40px; color: white; box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+        min-height: fit-content;
+    }
+
+    .header-section { text-align: center; margin-bottom: 40px; }
+    .header-section h2 {
+        font-size: 2.2rem; letter-spacing: 2px; text-transform: uppercase;
+        background: linear-gradient(to right, #fff, var(--accent-cyan));
+        -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+
+    .sector-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; }
+    .sector-card {
+        background: rgba(255, 255, 255, 0.05); border-radius: 20px; overflow: hidden;
+        transition: all 0.4s ease; border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .sector-card:hover { transform: translateY(-10px); border-color: var(--accent-cyan); }
+    .sector-img-container { height: 160px; overflow: hidden; }
+    .sector-img { width: 100%; height: 100%; object-fit: cover; }
+
+    .btn-scan {
+        background: linear-gradient(45deg, var(--accent-blue), var(--accent-cyan));
+        color: #000; border: none; padding: 12px; border-radius: 50px;
+        font-weight: 800; cursor: pointer; width: 100%; text-transform: uppercase;
+    }
+
+    .hidden-view { display: none; }
+    
+    .data-table-container {
+        background: rgba(0, 0, 0, 0.3); border-radius: 15px;
+        margin-top: 20px; border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: rgba(255, 255, 255, 0.1); padding: 15px; color: var(--accent-cyan); }
+    td { padding: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); text-align: center; cursor: pointer; }
+
+    .analysis-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 25px; margin-top: 30px; }
+    
+    .status-panel {
+        background: rgba(255, 255, 255, 0.05); padding: 25px;
+        border-radius: 20px; border-left: 8px solid #555;
+    }
+
+    .forensic-box {
+        background: rgba(0,0,0,0.4); padding: 15px; border-radius: 12px;
+        margin: 15px 0; font-family: 'Courier New', monospace; border: 1px solid rgba(0, 242, 254, 0.2);
+    }
+    .forensic-box div { margin-bottom: 5px; font-size: 0.95rem; }
+    .label { color: var(--accent-cyan); font-weight: bold; }
+
+    /* 🧠 DETECTION INTEL BOX CSS */
+    .intel-section {
+        background: rgba(0, 242, 254, 0.05); 
+        border: 1px dashed var(--accent-cyan); 
+        padding: 15px; 
+        border-radius: 12px; 
+        margin-top: 15px;
+    }
+
+    .chart-panel { background: rgba(255, 255, 255, 0.05); padding: 20px; border-radius: 20px; }
+    .back-btn { background: none; border: 1px solid var(--accent-cyan); color: var(--accent-cyan); padding: 8px 20px; border-radius: 50px; cursor: pointer; }
+
+    /* 📊 DATASET SELECTION MODAL */
+    .dataset-modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.7);
+        z-index: 9999;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .dataset-modal.show {
+        display: flex;
+    }
+
+    .modal-content {
+        background: rgba(0, 18, 46, 0.95);
+        border: 2px solid var(--accent-cyan);
+        border-radius: 20px;
+        padding: 40px;
+        max-width: 500px;
+        width: 90%;
+        color: white;
+        box-shadow: 0 20px 60px rgba(0, 242, 254, 0.3);
+    }
+
+    .modal-header h2 {
+        margin: 0 0 10px 0;
+        color: var(--accent-cyan);
+        font-size: 1.8rem;
+    }
+
+    .modal-header p {
+        color: #aaa;
+        margin: 0 0 30px 0;
+    }
+
+    .dataset-options {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+    }
+
+    .dataset-btn {
+        padding: 20px;
+        border: 2px solid rgba(0, 242, 254, 0.3);
+        background: rgba(0, 242, 254, 0.05);
+        border-radius: 15px;
+        color: white;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-align: center;
+        font-weight: 700;
+    }
+
+    .dataset-btn:hover {
+        border-color: var(--accent-cyan);
+        background: rgba(0, 242, 254, 0.15);
+        transform: translateY(-3px);
+    }
+
+    .dataset-btn i {
+        font-size: 2rem;
+        display: block;
+        margin-bottom: 10px;
+        color: var(--accent-cyan);
+    }
+
+    .upload-section {
+        margin-top: 20px;
+        padding: 20px;
+        border: 2px dashed var(--accent-cyan);
+        border-radius: 15px;
+        text-align: center;
+        background: rgba(0, 242, 254, 0.03);
+        display: none;
+    }
+
+    .upload-section.show {
+        display: block;
+    }
+
+    .upload-section input[type="file"] {
+        display: none;
+    }
+
+    .upload-label {
+        cursor: pointer;
+        color: var(--accent-cyan);
+        text-decoration: underline;
+        font-weight: 700;
+    }
+
+    .close-modal {
+        background: none;
+        border: none;
+        color: var(--accent-cyan);
+        font-size: 2rem;
+        cursor: pointer;
+        position: absolute;
+        top: 10px;
+        right: 15px;
+    }
+
+</style>
+
+<div class="demo-wrapper">
+    <div class="glass-dashboard">
+        
+        <div id="selectionView">
+            <div class="header-section">
+                <h2><i class="fas fa-satellite-dish"></i> Live Traffic Analysis Center</h2>
+                <p>Select a sector to monitor real-time network packets</p>
+            </div>
+            <div class="sector-grid">
+                {% for sector in sectors %}
+                <div class="sector-card">
+                    <div class="sector-img-container"><img src="{{ sector.img }}" class="sector-img"></div>
+                    <div class="sector-info" style="padding: 15px;">
+                        <h3>{{ sector.name }}</h3>
+                        <button class="btn-scan" onclick="showDatasetModal('{{ sector.name }}')">Analyze Traffic</button>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div id="analysisView" class="hidden-view">
+            <button class="back-btn" onclick="location.reload()">← Back to Dashboard</button>
+            <h2 id="displaySector" style="color: var(--accent-cyan); margin-top: 15px;"></h2>
+            
+            <div style="display: flex; gap: 20px; align-items: flex-start; margin-bottom: 30px;">
+                <div class="data-table-container" style="max-height: 250px; overflow-y: auto; flex: 1;">
+                    <table>
+                        <thead><tr id="thead"></tr></thead>
+                        <tbody id="tbody"></tbody>
+                    </table>
+                </div>
+                <button class="btn-scan" onclick="runFullAnalysis()" style="width: auto; padding: 20px 40px; height: fit-content; white-space: nowrap; background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue)); font-size: 1.1rem; color: white;">
+                    <i class="fas fa-play"></i> Run Analysis
+                </button>
+            </div>
+
+            <div id="detectionResult" class="hidden-view analysis-grid" style="width: 100%;">
+                <div class="status-panel" id="statusCard">
+                    <h2 id="verdictTitle" style="margin-top: 0;"></h2>
+                    
+                    <div class="forensic-box">
+                        <div><span class="label">SOURCE IP:</span> <span id="resSrc"></span></div>
+                        <div><span class="label">DESTINATION IP:</span> <span id="resDst"></span></div>
+                        <div><span class="label">PROTOCOL:</span> <span id="resProto"></span></div>
+                        <div><span class="label">TARGET PORT:</span> <span id="resPort"></span></div>
+                        <div style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 5px; margin-top: 5px;">
+                            <span class="label">TRAFFIC STATUS:</span> <span id="resType" style="color: #ff9f43;"></span>
+                        </div>
+                        <div style="padding-top: 5px;">
+                            <span class="label">RISK LEVEL:</span> <span id="resRiskLevel" style="color: #ff6b6b;"></span>
+                        </div>
+                        <div style="padding-top: 5px;">
+                            <span class="label">CONFIDENCE:</span> <span id="resConfidence" style="color: #51cf66;"></span>
+                        </div>
+                    </div>
+
+                    <p id="reasonText" style="font-size: 1rem; color: #ddd;"></p>
+
+                    <div id="intelBox" class="intel-section hidden-view">
+                        <span class="label" style="font-size: 0.75rem;"><i class="fas fa-microscope"></i> DETECTION BASIS (AI LOGIC):</span>
+                        <p id="intelText" style="margin: 5px 0 0 0; font-size: 0.9rem; color: #fff; line-height: 1.4; font-style: italic;"></p>
+                    </div>
+                    
+                    <div style="display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap;">
+                        <button onclick="printEvidence()" class="btn-scan" style="width: auto; background: var(--danger-red); color: white;">PRINT EVIDENCE</button>
+                        <button onclick="viewThreatIntelligence()" class="btn-scan" style="width: auto; background: #9d4edd; color: white;"><i class="fas fa-shield-alt"></i> THREAT INTELLIGENCE</button>
+                        <a href="/download_report" class="btn-scan" style="width: auto; text-decoration: none; text-align: center; background: #333; color: white;">FULL REPORT</a>
+                    </div>
+                </div>
+
+                <div class="chart-panel">
+                    <h3 style="text-align: center; margin-bottom: 10px;">Traffic Pattern Analysis</h3>
+                    <canvas id="trafficChart"></canvas>
+                    <p id="graphDesc" style="font-size: 0.85rem; color: #aaa; text-align: center; margin-top: 15px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px;"></p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 📊 DATASET SELECTION MODAL -->
+    <div id="datasetModal" class="dataset-modal">
+        <div class="modal-content">
+            <button class="close-modal" onclick="closeDatasetModal()">&times;</button>
+            <div class="modal-header">
+                <h2>Select Dataset Source</h2>
+                <p>Choose how you want to analyze traffic data for <strong id="modalSectorName"></strong></p>
+            </div>
+            <div class="dataset-options">
+                <button class="dataset-btn" onclick="loadDefaultDataset(currentSectorName)">
+                    <i class="fas fa-database"></i>
+                    Default Dataset
+                </button>
+                <button class="dataset-btn" onclick="document.getElementById('csvFileInput').click()">
+                    <i class="fas fa-upload"></i>
+                    Upload CSV
+                </button>
+            </div>
+            <div id="uploadSection" class="upload-section show">
+                <input type="file" id="csvFileInput" accept=".csv" onchange="handleFileUpload(event)">
+                <p>Click above or drag a CSV file to upload your custom dataset</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let myChart = null;
+let currentSectorName = "";
+let currentUploadedFileId = null;
+
+function showDatasetModal(sectorName) {
+    currentSectorName = sectorName;
+    document.getElementById('modalSectorName').innerText = sectorName;
+    document.getElementById('datasetModal').classList.add('show');
+}
+
+function closeDatasetModal() {
+    document.getElementById('datasetModal').classList.remove('show');
+}
+
+function loadDefaultDataset(sectorName) {
+    currentSectorName = sectorName;
+    currentUploadedFileId = null;
+    closeDatasetModal();
+    startAnalysis(sectorName, null);
+}
+
+function startAnalysis(name, uploadedFile = null) {
+    currentSectorName = name;
+    currentUploadedFileId = uploadedFile;
+    
+    // 🔑 SAVE SECTOR TO localStorage FOR PATTERN ANALYSIS TO ACCESS
+    localStorage.setItem('selectedSector', name);
+    if (uploadedFile) {
+        localStorage.setItem('uploadedFileId', uploadedFile);
+    }
+    
+    document.getElementById('selectionView').style.display = 'none';
+    document.getElementById('analysisView').style.display = 'block';
+    document.getElementById('displaySector').innerText = name + " Infrastructure Monitoring";
+
+    const payload = uploadedFile ? { sector: name, file: uploadedFile } : { sector: name };
+    
+    fetch(`/get_sector_data/${name}`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+    })
+    .then(r => r.json())
+    .then(data => {
+        const h = document.getElementById('thead');
+        const b = document.getElementById('tbody');
+        h.innerHTML = ''; b.innerHTML = '';
+        if(data.length > 0) {
+            Object.keys(data[0]).forEach(k => h.innerHTML += `<th>${k}</th>`);
+            data.forEach((row, idx) => {
+                let tr = document.createElement('tr');
+                tr.onclick = () => deepInspect(name, idx);
+                Object.values(row).forEach(v => tr.innerHTML += `<td>${v}</td>`);
+                b.appendChild(tr);
+            });
+        }
+    })
+    .catch(e => console.error("Error loading sector data:", e));
+}
+
+function handleFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    if (!file.name.endsWith('.csv')) {
+        alert('Please upload a CSV file only');
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('sector', currentSectorName);
+
+    fetch('/upload_dataset', {
+        method: 'POST',
+        body: formData
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.success) {
+            alert('Dataset uploaded successfully!');
+            closeDatasetModal();
+            startAnalysis(currentSectorName, res.file_id);
+        } else {
+            alert('Error: ' + res.error);
+        }
+    })
+    .catch(e => {
+        console.error('Upload error:', e);
+        alert('Failed to upload file');
+    });
+}
+
+function runFullAnalysis() {
+    // Just load the data, don't show results
+    // Do nothing - results only show when clicking individual rows
+}
+
+function deepInspect(sector, idx) {
+    const resultsDiv = document.getElementById('detectionResult');
+    resultsDiv.classList.remove('hidden-view');
+    resultsDiv.style.display = 'grid';
+    
+    // Pass the uploaded file ID if one was used
+    const payload = {
+        sector: sector,
+        row_index: idx
+    };
+    if (currentUploadedFileId) {
+        payload.file = currentUploadedFileId;
+    }
+    
+    fetch('/analyze_dataset', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+    })
+    .then(r => r.json())
+    .then(res => {
+        console.log('Response received:', res);
+        
+        if (res.error) {
+            console.error('Error from server:', res.error);
+            alert('Error: ' + res.error);
+            return;
+        }
+        
+        const title = document.getElementById('verdictTitle');
+        const card = document.getElementById('statusCard');
+        const intelBox = document.getElementById('intelBox');
+        
+        // Update all fields
+        console.log('Setting src_ip to:', res.src_ip);
+        console.log('Setting dst_ip to:', res.dst_ip);
+        console.log('Setting protocol to:', res.protocol);
+        console.log('Setting port to:', res.port);
+        
+        document.getElementById('resSrc').innerText = res.src_ip || "N/A";
+        document.getElementById('resDst').innerText = res.dst_ip || "Internal Gateway";
+        document.getElementById('resProto').innerText = res.protocol || "TCP";
+        document.getElementById('resPort').innerText = res.port || "80";
+        document.getElementById('resType').innerText = res.status || "Unknown";
+        document.getElementById('resRiskLevel').innerText = res.risk_level || "Unknown";
+        document.getElementById('resConfidence').innerText = (res.confidence_score || 0) + "%";
+        document.getElementById('reasonText').innerText = res.reason || "Analysis complete";
+        
+        // 🔬 Update Forensic Intel
+        intelBox.classList.remove('hidden-view');
+        intelBox.style.display = 'block';
+        document.getElementById('intelText').innerText = res.intel || "Pattern analysis suggests behavioral deviation from standard network protocols.";
+
+        if(res.is_attack) {
+            title.innerHTML = '⚠️ ' + res.attack_name;
+            title.style.color = "#ff4b2b";
+            card.style.borderColor = "#ff4b2b";
+            // 📈 Graph Basis for Attack
+            document.getElementById('graphDesc').innerText = "GRAPH LOGIC: Anomalous frequency detected. Spikes represent rapid packet transmission (" + res.attack_name + ") trying to overwhelm the target.";
+            renderGraph(res.graph_data, "#ff4b2b");
+        } else {
+            title.innerHTML = '✅ SECURE TRAFFIC';
+            title.style.color = "#1d976c";
+            card.style.borderColor = "#1d976c";
+            // 📈 Graph Basis for Normal
+            document.getElementById('graphDesc').innerText = "GRAPH LOGIC: Stable flow detected. The horizontal trend confirms that packet rates are within safe operational limits.";
+            renderGraph(res.graph_data, "#1d976c");
+        }
+        
+        // Scroll to results
+        setTimeout(() => {
+            document.getElementById('detectionResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 100);
+    })
+    .catch(e => {
+        console.error('Fetch error:', e);
+        alert('Error analyzing data: ' + e.message);
+    });;
+}
+
+function renderGraph(pts, color) {
+    const ctx = document.getElementById('trafficChart').getContext('2d');
+    if(myChart) myChart.destroy();
+    myChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: ['0s', '10s', '20s', '30s', '40s', '50s', '60s', '70s', '80s', '90s'],
+            datasets: [{
+                label: 'Packets/sec',
+                data: pts,
+                borderColor: color,
+                backgroundColor: color + '22',
+                fill: true,
+                tension: 0.4,
+                borderWidth: 3,
+                pointRadius: 2
+            }]
+        },
+        options: {
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#fff' } },
+                x: { grid: { display: false }, ticks: { color: '#fff' } }
+            }
+        }
+    });
+}
+
+function printEvidence() {
+    const sector = currentSectorName;
+    const src = document.getElementById('resSrc').innerText;
+    const dst = document.getElementById('resDst').innerText;
+    const proto = document.getElementById('resProto').innerText;
+    const port = document.getElementById('resPort').innerText;
+    const type = document.getElementById('resType').innerText;
+    const verdict = document.getElementById('verdictTitle').innerText;
+    const reason = document.getElementById('reasonText').innerText;
+    const intel = document.getElementById('intelText').innerText;
+
+    const isAttack = verdict.includes('⚠️');
+    const accentColor = isAttack ? '#ff4b2b' : '#1d976c';
+
+    const win = window.open('', '', 'height=800,width=900');
+    win.document.write(`
+        <html>
+        <head>
+            <title>Forensic Evidence Report</title>
+            <style>
+                body { font-family: 'Segoe UI', Arial, sans-serif; padding: 40px; line-height: 1.6; color: #333; }
+                .report-header { text-align: center; border-bottom: 4px solid ${accentColor}; padding-bottom: 20px; }
+                .report-header h1 { margin: 0; color: ${accentColor}; text-transform: uppercase; }
+                .verdict-banner { margin-top: 30px; padding: 20px; border-radius: 10px; text-align: center; font-size: 1.5rem; font-weight: bold; background: ${accentColor}15; border: 2px solid ${accentColor}; color: ${accentColor}; }
+                .stats-container { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 30px; }
+                .stat-box { border: 1px solid #ddd; padding: 15px; border-radius: 10px; background: #fafafa; }
+                .label { font-weight: bold; color: #666; font-size: 0.8rem; text-transform: uppercase; display: block; }
+                .value { font-size: 1.1rem; font-family: monospace; color: #000; }
+                .intel-box { margin-top: 30px; padding: 20px; background: #f9f9f9; border-left: 5px solid ${accentColor}; border-radius: 5px; }
+            </style>
+        </head>
+        <body>
+            <div class="report-header">
+                <h1>Forensic Evidence Report</h1>
+                <p>Sector: <strong>${sector}</strong></p>
+            </div>
+            <div class="verdict-banner">${verdict}</div>
+            <div class="stats-container">
+                <div class="stat-box"><span class="label">Source IP</span><span class="value">${src}</span></div>
+                <div class="stat-box"><span class="label">Destination IP</span><span class="value">${dst}</span></div>
+                <div class="stat-box"><span class="label">Protocol</span><span class="value">${proto}</span></div>
+                <div class="stat-box"><span class="label">Target Port</span><span class="value">${port}</span></div>
+            </div>
+            <div class="intel-box">
+                <h3 style="margin-top:0">Detailed Analysis Logic:</h3>
+                <p><strong>Status:</strong> ${reason}</p>
+                <p><strong>Technical Basis:</strong> ${intel}</p>
+            </div>
+            <div style="margin-top:50px; text-align:center; font-size: 0.8rem; color:#999;">
+                Generated by Cyber-Traffic Detection System v3.0 | ${new Date().toLocaleString()}
+            </div>
+        </body>
+        </html>
+    `);
+    win.document.close();
+    setTimeout(() => { win.print(); }, 500);
+}
+
+function viewThreatIntelligence() {
+    const attackType = document.getElementById('verdictTitle').innerText.replace(/[⚠️✅]/g, '').trim() || 'Unknown';
+    const riskLevel = document.getElementById('resRiskLevel').innerText || 'Low';
+    const confidence = parseInt(document.getElementById('resConfidence').innerText) || 0;
+    const srcIP = document.getElementById('resSrc').innerText || 'N/A';
+    const dstIP = document.getElementById('resDst').innerText || 'N/A';
+    const port = document.getElementById('resPort').innerText || 'N/A';
+    const protocol = document.getElementById('resProto').innerText || 'TCP';
+    const flags = document.getElementById('intelText').innerText || 'N/A';
+    const trafficStatus = document.getElementById('resType').innerText || 'Unknown';
+
+    // Create threat data object
+    const threatData = {
+        detected_attack: attackType,
+        risk_level: riskLevel,
+        confidence_score: confidence,
+        src_ip: srcIP,
+        dst_ip: dstIP,
+        port: port,
+        protocol: protocol,
+        flags: flags,
+        traffic_status: trafficStatus,
+        timestamp: new Date().toISOString()
+    };
+
+    // Store threat data in localStorage instead of making API call
+    console.log('💾 Storing threat data in localStorage:', threatData);
+    localStorage.setItem('selectedThreatData', JSON.stringify(threatData));
+    
+    // Redirect to threat intelligence page
+    console.log('🔗 Redirecting to threat intelligence page...');
+    // Force bypass cache by adding timestamp
+    window.location.href = '/threat_intelligence?' + Date.now();
+}
+
+
+</script>
+{% endblock %}

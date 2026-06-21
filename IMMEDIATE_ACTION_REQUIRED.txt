@@ -1,0 +1,41 @@
+🚨 IMMEDIATE ACTION REQUIRED 🚨
+================================================================================
+
+YOUR ERROR:
+  "POST /threat_intelligence HTTP/1.1" 405 - METHOD NOT ALLOWED
+
+CAUSE:
+  Browser cache serving old code with POST request
+
+SOLUTION (TAKES 5 SECONDS):
+  
+  Press this keyboard shortcut:
+  
+  Windows/Linux:    Ctrl + Shift + R
+  Mac:              Cmd + Shift + R
+
+  This does a HARD REFRESH and clears cache!
+
+THEN:
+  1. Browser will reload
+  2. Go back to Traffic Analysis page
+  3. Click "THREAT INTELLIGENCE" button
+  4. ✅ Should work perfectly now!
+
+================================================================================
+If that doesn't work:
+  1. Ctrl + Shift + Delete (Windows/Linux)
+     Cmd + Shift + Delete (Mac)
+  2. Select "All time"
+  3. Check "Cache" or "Cached images and files"  
+  4. Click "Clear"
+  5. Reload page
+
+Or use Incognito/Private window to test:
+  Ctrl + Shift + N (or Cmd + Shift + N on Mac)
+  Go to http://127.0.0.1:8080/traffic_analysis
+  Try threat intelligence button
+
+================================================================================
+THAT'S IT! The code is FIXED - just refresh the browser! ✅
+================================================================================

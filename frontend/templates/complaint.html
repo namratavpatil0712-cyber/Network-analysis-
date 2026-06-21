@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register Complaint | Cyber Crime Portal</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --govt-blue: #002e5d;
+            --secondary-blue: #0056b3;
+            --slogan-red: #d63031;
+            --gold: #ffce00;
+            --white: #ffffff;
+        }
+
+        body { 
+            font-family: 'Segoe UI', Roboto, sans-serif; 
+            background: #f4f7f9;
+            margin: 0; padding: 0;
+        }
+
+        /* Consistent Header from Index */
+        .brand-header {
+            background: var(--white);
+            padding: 10px 5%;
+            display: flex;
+            align-items: center;
+            border-bottom: 4px solid var(--govt-blue);
+            height: 90px;
+        }
+        .emblem { height: 80px; width: auto; }
+        .brand-title { flex-grow: 1; text-align: center; display: flex; flex-direction: column; align-items: center; }
+        .brand-title h1 { margin: 0; font-size: 24px; color: var(--govt-blue); text-transform: uppercase; font-weight: 800; }
+        .slogan { margin: 0; font-size: 13px; color: var(--slogan-red); font-weight: 700; text-transform: uppercase; }
+
+        /* Navbar */
+        .navbar {
+            background: var(--govt-blue);
+            display: flex;
+            justify-content: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        .navbar ul { list-style: none; display: flex; margin: 0; padding: 0; }
+        .navbar ul li a {
+            display: block; padding: 16px 22px; color: white;
+            text-decoration: none; font-size: 13px; font-weight: 600; text-transform: uppercase;
+        }
+        .navbar ul li a:hover, .navbar ul li a.active { background: var(--secondary-blue); color: var(--gold); }
+
+        /* Main Form Container */
+        .main-wrapper {
+            padding: 40px 20px;
+            background: linear-gradient(rgba(0, 46, 93, 0.8), rgba(0, 46, 93, 0.8)), url('https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=1600');
+            background-size: cover; background-attachment: fixed;
+            min-height: 100vh;
+            display: flex; justify-content: center;
+        }
+
+        .container { 
+            max-width: 900px; width: 100%; background: rgba(255, 255, 255, 0.98); 
+            padding: 30px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        h2 { color: var(--govt-blue); text-align: center; margin-bottom: 5px; }
+        .subtitle { text-align: center; color: #666; margin-bottom: 25px; font-size: 14px; }
+
+        .sector-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px; margin-bottom: 25px;
+        }
+        .sector-card {
+            background: #f8f9fa; padding: 15px; border-radius: 10px; text-align: center;
+            cursor: pointer; border: 2px solid transparent; transition: 0.3s;
+        }
+        .sector-card:hover, .sector-card.active { border-color: var(--secondary-blue); background: #eef7ff; }
+        .sector-card i { font-size: 20px; color: var(--govt-blue); margin-bottom: 8px; }
+
+        .grid-form { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .full-width { grid-column: span 2; }
+
+        #map { height: 300px; width: 100%; border-radius: 8px; border: 1px solid #ccc; margin: 10px 0; }
+        
+        label { font-weight: 700; font-size: 12px; text-transform: uppercase; color: #444; margin-bottom: 5px; display: block; }
+        input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+
+        .btn-submit { 
+            background: var(--govt-blue); color: white; padding: 15px; border: none; border-radius: 5px; 
+            cursor: pointer; width: 100%; font-size: 16px; font-weight: bold; text-transform: uppercase; margin-top: 15px;
+        }
+        .btn-submit:hover { background: var(--secondary-blue); }
+
+        .location-info { background: #e9ecef; padding: 10px; border-radius: 5px; font-size: 12px; border-left: 4px solid var(--govt-blue); }
+
+        #ticket-display { display: none; text-align: center; padding: 50px; }
+    </style>
+</head>
+<body>
+
+<header class="brand-header">
+    <div class="left-logos">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Emblem_of_India.svg/800px-Emblem_of_India.svg.png" alt="Emblem" class="emblem">
+    </div>
+    <div class="brand-title">
+        <h1>Cyber Crime Reporting Portal</h1>
+        <p class="slogan">Safe Cyber Space • Secure Nation</p>
+    </div>
+    <div class="right-logos">
+        <img src="https://upload.wikimedia.org/wikipedia/en/thumb/9/95/Digital_India_logo.svg/1200px-Digital_India_logo.svg.png" alt="Digital India">
+    </div>
+</header>
+
+<nav class="navbar">
+    <ul>
+        <li><a href="index.html"><i class="fas fa-home"></i> Home</a></li>
+        <li><a href="complaint.html" class="active"><i class="fas fa-edit"></i> Register Complaint</a></li>
+        <li><a href="track.html"><i class="fas fa-search"></i> Track Complaint</a></li>
+        <li><a href="contact.html"><i class="fas fa-phone-alt"></i> Contact</a></li>
+    </ul>
+</nav>
+
+<div class="main-wrapper">
+    <div class="container" id="main-form">
+        <h2><i class="fas fa-file-alt"></i> Incident Reporting Form</h2>
+        <p class="subtitle">Fill details accurately for legal processing.</p>
+
+        <label>Affected Sector:</label>
+        <div class="sector-grid">
+            <div class="sector-card" onclick="selectSector('Banking', this)"><i class="fas fa-university"></i><div>Banking</div></div>
+            <div class="sector-card" onclick="selectSector('Social Media', this)"><i class="fab fa-instagram"></i><div>Social</div></div>
+            <div class="sector-card" onclick="selectSector('E-Commerce', this)"><i class="fas fa-shopping-cart"></i><div>Shop</div></div>
+            <div class="sector-card" onclick="selectSector('IT/Cloud', this)"><i class="fas fa-cloud"></i><div>Cloud</div></div>
+        </div>
+
+        <form onsubmit="generateTicket(event)">
+            <input type="hidden" id="selected_sector" value="Other">
+            <input type="hidden" id="lat"><input type="hidden" id="lng">
+
+            <div class="grid-form">
+                <div class="form-group"><label>Full Name</label><input type="text" required></div>
+                <div class="form-group"><label>Contact</label><input type="tel" required></div>
+                <div class="form-group"><label>State</label><select required><option>Maharashtra</option><option>Delhi</option></select></div>
+                <div class="form-group"><label>City</label><input type="text" required></div>
+
+                <div class="full-width">
+                    <label>Incident Location (Pick on Map)</label>
+                    <div id="map"></div>
+                    <div class="location-info"><i class="fas fa-map-marker-alt"></i> <span id="location-text">Click map to pinpoint location</span></div>
+                </div>
+
+                <div class="full-width"><label>Details</label><textarea rows="3" required></textarea></div>
+                <div class="form-group"><label>Proof</label><input type="file"></div>
+                <div class="form-group"><label>Date</label><input type="date" required></div>
+            </div>
+            <button type="submit" class="btn-submit">Submit Official Report</button>
+        </form>
+    </div>
+
+    <div class="container" id="ticket-display">
+        <i class="fas fa-check-circle" style="font-size: 50px; color: #28a745;"></i>
+        <h2 style="color: #28a745;">Registration Successful!</h2>
+        <p>Save your Tracking ID:</p>
+        <h1 id="unique-id" style="background: #eef7ff; padding: 10px; border-radius: 8px;"></h1>
+        <button onclick="window.location.href='index.html'" class="btn-submit">Back to Home</button>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    var map = L.map('map').setView([19.0760, 72.8777], 11);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+    var marker;
+    map.on('click', function(e) {
+        if (marker) marker.setLatLng(e.latlng);
+        else marker = L.marker(e.latlng).addTo(map);
+        document.getElementById('lat').value = e.latlng.lat;
+        document.getElementById('lng').value = e.latlng.lng;
+        document.getElementById('location-text').innerText = "Location Set Successfully";
+    });
+
+    function selectSector(name, element) {
+        document.querySelectorAll('.sector-card').forEach(c => c.classList.remove('active'));
+        element.classList.add('active');
+        document.getElementById('selected_sector').value = name;
+    }
+
+    function generateTicket(event) {
+        event.preventDefault();
+        const ticketID = `CYB-2026-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+        document.getElementById('main-form').style.display = 'none';
+        document.getElementById('ticket-display').style.display = 'block';
+        document.getElementById('unique-id').innerText = ticketID;
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+Model,Accuracy (%)
+KNN,67.67
+SVM,64.83
+Random Forest (Proposed),96.0

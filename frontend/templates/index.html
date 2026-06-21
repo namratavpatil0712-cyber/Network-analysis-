@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber Crime Reporting Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --govt-blue: #002e5d;
+            --secondary-blue: #0056b3;
+            --slogan-red: #d63031;
+            --gold: #ffce00;
+            --white: #ffffff;
+        }
+
+        body, html {
+            margin: 0; padding: 0; height: 100%;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            background: #f4f7f9;
+            overflow-x: hidden;
+        }
+
+        /* Fixed Top Branding Header */
+        .brand-header {
+            background: var(--white);
+            padding: 10px 5%;
+            display: flex;
+            align-items: center;
+            border-bottom: 4px solid var(--govt-blue);
+            height: 90px;
+        }
+
+        .left-logos { display: flex; align-items: center; }
+        .emblem { height: 80px; width: auto; object-fit: contain; display: block; }
+
+        .brand-title {
+            flex-grow: 1;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .brand-title h1 {
+            margin: 0;
+            font-size: 24px;
+            color: var(--govt-blue);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 800;
+        }
+
+        .slogan-container { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+        .slogan {
+            margin: 0; font-size: 13px; color: var(--slogan-red);
+            font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px;
+        }
+
+        .custom-logo-left { height: 35px; width: auto; }
+        .right-logos img { height: 55px; }
+
+        /* Navigation Bar */
+        .navbar {
+            background: var(--govt-blue);
+            display: flex;
+            justify-content: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        .navbar ul { list-style: none; display: flex; margin: 0; padding: 0; }
+        .navbar ul li a {
+            display: block;
+            padding: 16px 22px;
+            color: white;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            transition: 0.3s;
+        }
+        .navbar ul li a:hover, .navbar ul li a.active {
+            background: var(--secondary-blue);
+            color: var(--gold);
+        }
+
+        /* Main Background Area */
+        .main-wrapper {
+            min-height: calc(100vh - 160px);
+            background: linear-gradient(rgba(0, 46, 93, 0.85), rgba(0, 46, 93, 0.85)),
+                        url('https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=1600');
+            background-size: cover;
+            background-attachment: fixed;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px 20px;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.98);
+            width: 100%;
+            max-width: 480px;
+            padding: 35px;
+            border-radius: 12px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            text-align: center;
+        }
+
+        .tab-menu { display: flex; margin-bottom: 25px; border-bottom: 2px solid #eee; }
+        .tab-link {
+            flex: 1; padding: 12px; cursor: pointer; font-weight: bold;
+            color: #888; text-transform: uppercase; transition: 0.3s;
+        }
+        .tab-link.active { color: var(--govt-blue); border-bottom: 4px solid var(--govt-blue); }
+
+        .field { margin-bottom: 18px; text-align: left; }
+        .field label { display: block; font-size: 11px; font-weight: 800; color: #444; text-transform: uppercase; margin-bottom: 6px; }
+        .field input, .field select {
+            width: 100%; padding: 12px; border: 1px solid #ccc;
+            border-radius: 6px; box-sizing: border-box; font-size: 14px;
+        }
+
+        .forgot-link {
+            display: block; text-align: right; font-size: 12px; color: var(--secondary-blue);
+            text-decoration: none; margin-top: -10px; margin-bottom: 15px; font-weight: 600;
+        }
+
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+
+        .btn-submit {
+            background: var(--govt-blue); color: white; border: none;
+            width: 100%; padding: 15px; border-radius: 6px; font-weight: bold;
+            cursor: pointer; text-transform: uppercase; transition: 0.3s; font-size: 14px;
+        }
+        .btn-submit:hover { background: var(--secondary-blue); box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+    </style>
+</head>
+<body>
+
+<header class="brand-header">
+    <div class="left-logos">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Emblem_of_India.svg/800px-Emblem_of_India.svg.png" alt="Satyamev Jayate" class="emblem">
+    </div>
+    <div class="brand-title">
+        <h1>Cyber Crime Reporting Portal</h1>
+        <div class="slogan-container">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS-YAZYwnMSoKgR_ldEEPtTEbcSNZtNOJq2Cg&s" alt="Cyber Shield" class="custom-logo-left">
+            <p class="slogan">Safe Cyber Space • Secure Nation</p>
+        </div>
+    </div>
+    <div class="right-logos">
+        <img src="https://upload.wikimedia.org/wikipedia/en/thumb/9/95/Digital_India_logo.svg/1200px-Digital_India_logo.svg.png" alt="Digital India">
+    </div>
+</header>
+
+<nav class="navbar">
+    <ul>
+        <li><a href="/" class="active"><i class="fas fa-home"></i> Home</a></li>
+        <li><a href="/register_complaint_page"><i class="fas fa-edit"></i> Register Complaint</a></li>
+        <li><a href="/track"><i class="fas fa-search"></i> Track Complaint</a></li>
+        <li><a href="/fraud"><i class="fas fa-shield-alt"></i> Fraud Check</a></li>
+        <li><a href="/demo"><i class="fas fa-chart-line"></i> Dashboard</a></li>
+        <li><a href="#"><i class="fas fa-phone-alt"></i> Contact</a></li>
+    </ul>
+</nav>
+
+<div class="main-wrapper">
+    <div class="glass-card">
+        <div class="tab-menu">
+            <div id="tab-log" class="tab-link active" onclick="toggleMode('login')">Secure Access</div>
+            <div id="tab-reg" class="tab-link" onclick="toggleMode('register')">New User</div>
+        </div>
+
+        <form id="login-section" onsubmit="handleLogin(event)">
+            <div class="field">
+                <label>User ID</label>
+                <input type="text" id="loginId" placeholder="Enter Registered ID" required>
+            </div>
+            <div class="field">
+                <label>Access Key</label>
+                <input type="password" id="loginPass" placeholder="••••••••" required>
+            </div>
+            <a href="#" class="forgot-link" onclick="handleForgotPass()">Forgot Password?</a>
+            <button type="submit" class="btn-submit">Sign In to Portal</button>
+        </form>
+
+        <form id="register-section" onsubmit="handleRegister(event)" style="display:none;">
+            <div class="field">
+                <label>Full Legal Name</label>
+                <input type="text" id="regName" placeholder="As per Govt ID" required>
+            </div>
+            <div class="row">
+                <div class="field">
+                    <label>Username</label>
+                    <input type="text" id="regId" placeholder="Create ID" required>
+                </div>
+                <div class="field">
+                    <label>Password</label>
+                    <input type="password" id="regPass" placeholder="••••••••" required>
+                </div>
+            </div>
+            <div class="row">
+                <div class="field">
+                    <label>State</label>
+                    <select id="regState" required>
+                        <option value="">-- Select --</option>
+                        <option>Maharashtra</option><option>Delhi</option><option>Gujarat</option><option>Karnataka</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>City</label>
+                    <input type="text" id="regCity" placeholder="Enter City" required>
+                </div>
+            </div>
+            <button type="submit" class="btn-submit">Complete Registration</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    function toggleMode(mode) {
+        const loginSec = document.getElementById('login-section');
+        const regSec = document.getElementById('register-section');
+        const tabLog = document.getElementById('tab-log');
+        const tabReg = document.getElementById('tab-reg');
+
+        if (mode === 'login') {
+            loginSec.style.display = 'block';
+            regSec.style.display = 'none';
+            tabLog.classList.add('active');
+            tabReg.classList.remove('active');
+        } else {
+            loginSec.style.display = 'none';
+            regSec.style.display = 'block';
+            tabLog.classList.remove('active');
+            tabReg.classList.add('active');
+        }
+    }
+
+    function handleRegister(event) {
+        event.preventDefault();
+        const userData = {
+            name: document.getElementById('regName').value,
+            id: document.getElementById('regId').value,
+            pass: document.getElementById('regPass').value,
+            state: document.getElementById('regState').value,
+            city: document.getElementById('regCity').value
+        };
+
+        fetch('/register_user', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(userData)
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                localStorage.setItem(userData.id, JSON.stringify(userData));
+                alert("✅ Registration Successful!\nUsername: " + userData.id + "\nYou can now login!");
+                toggleMode('login');
+            } else {
+                alert("❌ Registration Error: " + result.error);
+            }
+        })
+        .catch(err => alert("Could not connect to the server."));
+    }
+
+    function handleLogin(event) {
+        event.preventDefault();
+        const id = document.getElementById('loginId').value;
+        const pass = document.getElementById('loginPass').value;
+        const storedUser = localStorage.getItem(id);
+
+        if (storedUser) {
+            const user = JSON.parse(storedUser);
+            if (user.pass === pass) {
+                alert("Welcome back, " + user.name + "!");
+                window.location.href = "/demo";
+            } else {
+                alert("❌ Incorrect Password!");
+            }
+        } else {
+            alert("❌ User ID not found.");
+        }
+    }
+
+    function handleForgotPass() {
+        const id = prompt("Enter User ID:");
+        if (id) {
+            const user = localStorage.getItem(id);
+            if (user) alert("Your Access Key is: " + JSON.parse(user).pass);
+            else alert("No record found.");
+        }
+    }
+</script>
+</body>
+</html>

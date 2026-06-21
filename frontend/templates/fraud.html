@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Cyber Sentinel | Fraud Tracker</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --accent-blue: #00d2ff;
+            --accent-green: #00ff88;
+            --accent-red: #ff4d4d;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            /* तुझी बॅकग्राउंड इमेज */
+            background: linear-gradient(rgba(10, 14, 23, 0.85), rgba(10, 14, 23, 0.85)), 
+                        url('https://img.freepik.com/free-vector/abstract-secure-technology-background_23-2148357087.jpg?semt=ais_hybrid&w=740&q=80');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            color: #e6edf3;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 700px;
+            width: 100%;
+            background: rgba(22, 27, 34, 0.9);
+            padding: 40px;
+            border-radius: 25px;
+            box-shadow: 0 0 40px rgba(0, 210, 255, 0.2);
+            border: 1px solid rgba(0, 210, 255, 0.3);
+            backdrop-filter: blur(15px);
+            text-align: center;
+        }
+
+        .shield-logo {
+            font-size: 70px;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px var(--accent-blue);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        h2 { font-size: 28px; margin-bottom: 5px; letter-spacing: 1px; color: var(--accent-blue); }
+        .subtitle { color: #8b949e; margin-bottom: 30px; font-size: 14px; }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px 20px 15px 50px;
+            background: rgba(13, 17, 23, 0.8);
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            color: white;
+            outline: none;
+            box-sizing: border-box;
+            transition: 0.3s;
+        }
+
+        input[type="text"]:focus { border-color: var(--accent-blue); box-shadow: 0 0 10px rgba(0, 210, 255, 0.2); }
+
+        .input-group i { position: absolute; left: 18px; top: 18px; color: var(--accent-blue); }
+
+        .btn-analyze {
+            background: linear-gradient(90deg, #00d2ff, #3a7bd5);
+            color: white; border: none; padding: 15px; border-radius: 12px;
+            width: 100%; font-weight: bold; cursor: pointer; transition: 0.3s;
+            text-transform: uppercase; margin-bottom: 20px;
+        }
+
+        .btn-analyze:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0, 210, 255, 0.4); }
+
+        .result-box {
+            display: none; padding: 20px; border-radius: 12px; 
+            text-align: left; margin-bottom: 30px; border-left: 5px solid;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .safe { background: rgba(0, 255, 136, 0.1); border-color: var(--accent-green); color: var(--accent-green); }
+        .unsafe { background: rgba(255, 77, 77, 0.1); border-color: var(--accent-red); color: var(--accent-red); }
+
+        /* --- 🔍 SEARCH SECTION --- */
+        .search-section {
+            border-top: 1px solid #30363d;
+            padding-top: 25px;
+            margin-top: 20px;
+        }
+
+        .search-title { color: var(--accent-blue); font-size: 18px; margin-bottom: 15px; display: block; font-weight: bold; }
+
+        .search-results {
+            max-height: 250px;
+            overflow-y: auto;
+            margin-top: 15px;
+            text-align: left;
+        }
+
+        .fraud-item {
+            background: rgba(13, 17, 23, 0.6);
+            padding: 12px 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+            border: 1px solid #30363d;
+            transition: 0.3s;
+        }
+
+        .fraud-item:hover { background: rgba(0, 210, 255, 0.05); border-color: var(--accent-blue); }
+
+        .badge { 
+            background: rgba(255, 77, 77, 0.2); 
+            color: var(--accent-red); 
+            padding: 4px 10px; 
+            border-radius: 20px; 
+            font-weight: bold; 
+            font-size: 12px;
+        }
+        
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="shield-logo">🛡️</div>
+    <h2>Cyber Intelligence</h2>
+    <p class="subtitle">Neural Network Fraud Link Detection</p>
+
+    <div class="input-group">
+        <i class="fas fa-link"></i>
+        <input type="text" id="url-field" placeholder="Paste suspicious URL to analyze...">
+    </div>
+
+    <button class="btn-analyze" id="scan-btn" onclick="scanURL()">
+        <i class="fas fa-microchip"></i> Analyze Security
+    </button>
+
+    <div id="result-box" class="result-box">
+        <h4 id="result-title" style="margin:0 0 10px 0;"></h4>
+        <p id="result-msg" style="margin:0; font-size: 14px; color: #ccc;"></p>
+        
+        <!-- Enhanced result details -->
+        <div id="enhanced-results" style="display:none; margin-top:15px; text-align:left; font-size:13px; border-top:1px solid rgba(255,255,255,0.1); padding-top:15px;">
+            <div style="margin-bottom:10px;">
+                <strong>Fraud Score:</strong> <span id="fraud-score">0</span>/100
+                <div style="background:rgba(0,0,0,0.3); border-radius:5px; margin-top:5px; height:8px; overflow:hidden;">
+                    <div id="score-bar" style="height:100%; background:linear-gradient(90deg, #00ff88, #ffaa00, #ff4d4d); width:0%; transition:width 0.3s;"></div>
+                </div>
+            </div>
+            <div style="margin-bottom:10px;">
+                <strong>Risk Level:</strong> <span id="risk-level" style="padding:3px 8px; border-radius:5px; background:rgba(255,77,77,0.2); color:#ff4d4d;">-</span>
+            </div>
+            <div style="margin-bottom:10px;">
+                <strong>Confidence:</strong> <span id="confidence">0</span>%
+            </div>
+            <div style="margin-bottom:10px;" id="detected-risks-container" style="display:none;">
+                <strong>Detected Risks:</strong>
+                <div id="detected-risks" style="margin-top:5px;"></div>
+            </div>
+            <div id="recommendations-container" style="display:none;">
+                <strong>Recommendations:</strong>
+                <div id="recommendations" style="margin-top:5px;"></div>
+            </div>
+        </div>
+        
+        <button id="report-btn" onclick="reportToCommunity()" style="display:none; width:100%; margin-top:15px; background:var(--accent-red); border:none; color:white; padding:12px; border-radius:10px; cursor:pointer; font-weight:bold; font-size:14px;">
+            <i class="fas fa-flag"></i> Report this Fraud
+        </button>
+    </div>
+
+    <div class="search-section">
+        <span class="search-title"><i class="fas fa-history"></i> Your Search History</span>
+        <div id="history-results" class="search-results">
+            <p style='font-size:13px; color:#666; padding:10px;'>
+                <i class="fas fa-info-circle"></i> No searches yet. Start by analyzing URLs above.</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Initialize search history from localStorage
+    let searchHistory = JSON.parse(localStorage.getItem('fraudSearchHistory')) || [];
+
+    // Display search history on page load
+    window.addEventListener('DOMContentLoaded', function() {
+        displaySearchHistory();
+    });
+
+    // १. Display Search History
+    function displaySearchHistory() {
+        const historyDiv = document.getElementById('history-results');
+        
+        if(searchHistory.length === 0) {
+            historyDiv.innerHTML = `<p style='font-size:13px; color:#666; padding:10px;'>
+                <i class="fas fa-info-circle"></i> No searches yet. Start by analyzing URLs above.</p>`;
+            return;
+        }
+
+        // Display history in reverse order (newest first)
+        historyDiv.innerHTML = searchHistory.slice().reverse().map((item, index) => {
+            const statusColor = item.is_safe ? '#00ff88' : '#ff4d4d';
+            const statusIcon = item.is_safe ? '✅' : '🚨';
+            const riskLevel = item.risk_level || 'Unknown';
+            
+            return `
+                <div class="fraud-item" style="justify-content: space-between; align-items: flex-start;">
+                    <div style="flex-grow: 1;">
+                        <div style="word-break: break-all; max-width: 100%; font-family: monospace; margin-bottom: 5px;">
+                            ${item.url}
+                        </div>
+                        <div style="font-size: 11px; color: #8b949e; margin-top: 3px;">
+                            ${item.timestamp}
+                        </div>
+                    </div>
+                    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 5px; margin-left: 10px;">
+                        <span style="color: ${statusColor}; font-weight: bold;">${statusIcon} ${riskLevel}</span>
+                        <span class="badge" style="background: rgba(0,210,255,0.2); color: #00d2ff; margin: 0;">Score: ${item.fraud_score}</span>
+                        <button onclick="reanalyzeURL('${item.url}')" style="background: var(--accent-blue); border: none; color: white; padding: 3px 8px; border-radius: 5px; cursor: pointer; font-size: 10px; font-weight: bold;">
+                            Re-check
+                        </button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // Re-analyze a URL from history
+    function reanalyzeURL(url) {
+        document.getElementById('url-field').value = url;
+        scanURL();
+    }
+
+    // २. स्कॅन फंक्शन
+    async function scanURL() {
+        let url = document.getElementById('url-field').value.trim();
+        if(!url) return;
+
+        const btn = document.getElementById('scan-btn');
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analyzing...';
+        btn.disabled = true;
+
+        try {
+            const res = await fetch('/check_fraud_url', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({url: url})
+            });
+            const data = await res.json();
+            
+            const box = document.getElementById('result-box');
+            box.style.display = 'block';
+            
+            if(data.is_safe) {
+                box.className = "result-box safe";
+                document.getElementById('result-title').innerText = "✅ Result: Safe";
+                document.getElementById('result-msg').innerText = data.reason;
+                document.getElementById('report-btn').style.display = 'none';
+            } else {
+                box.className = "result-box unsafe";
+                document.getElementById('result-title').innerText = "🚨 Result: Malicious";
+                document.getElementById('result-msg').innerText = data.reason;
+                document.getElementById('report-btn').style.display = 'block';
+            }
+            
+            // Display enhanced results if available
+            const enhancedResults = document.getElementById('enhanced-results');
+            if(data.fraud_score !== undefined) {
+                enhancedResults.style.display = 'block';
+                
+                // Fraud score
+                document.getElementById('fraud-score').innerText = data.fraud_score;
+                const scorePercent = Math.min(100, data.fraud_score);
+                document.getElementById('score-bar').style.width = scorePercent + '%';
+                
+                // Risk level
+                const riskLevel = data.risk_level || 'Unknown';
+                const riskSpan = document.getElementById('risk-level');
+                riskSpan.innerText = riskLevel;
+                
+                // Update risk color
+                if(riskLevel === 'Critical') {
+                    riskSpan.style.background = 'rgba(255,77,77,0.2)';
+                    riskSpan.style.color = '#ff4d4d';
+                } else if(riskLevel === 'High') {
+                    riskSpan.style.background = 'rgba(255,160,0,0.2)';
+                    riskSpan.style.color = '#ffa000';
+                } else if(riskLevel === 'Medium') {
+                    riskSpan.style.background = 'rgba(255,200,0,0.2)';
+                    riskSpan.style.color = '#ffc800';
+                } else {
+                    riskSpan.style.background = 'rgba(0,255,136,0.2)';
+                    riskSpan.style.color = '#00ff88';
+                }
+                
+                // Confidence
+                if(data.confidence !== undefined) {
+                    document.getElementById('confidence').innerText = data.confidence;
+                }
+                
+                // Detected risks
+                if(data.detected_risks && data.detected_risks.length > 0) {
+                    const risksContainer = document.getElementById('detected-risks-container');
+                    risksContainer.style.display = 'block';
+                    const risksList = document.getElementById('detected-risks');
+                    risksList.innerHTML = data.detected_risks.map(risk => 
+                        `<div style="padding:5px 0; color:#ffa000;">• ${risk}</div>`
+                    ).join('');
+                } else {
+                    document.getElementById('detected-risks-container').style.display = 'none';
+                }
+                
+                // Recommendations
+                if(data.recommendations && data.recommendations.length > 0) {
+                    const recContainer = document.getElementById('recommendations-container');
+                    recContainer.style.display = 'block';
+                    const recList = document.getElementById('recommendations');
+                    recList.innerHTML = data.recommendations.map(rec => {
+                        const color = rec.includes('❌') || rec.includes('Do NOT') ? '#ff4d4d' : '#00ff88';
+                        return `<div style="padding:5px 0; color:${color};">• ${rec}</div>`;
+                    }).join('');
+                } else {
+                    document.getElementById('recommendations-container').style.display = 'none';
+                }
+            }
+
+            // Add to search history
+            addToSearchHistory(url, data.is_safe, data.risk_level, data.fraud_score);
+            
+        } finally {
+            btn.innerHTML = '<i class="fas fa-microchip"></i> Analyze Security';
+            btn.disabled = false;
+        }
+    }
+
+    // Add URL to search history
+    function addToSearchHistory(url, is_safe, risk_level, fraud_score) {
+        // Check if URL already exists in history
+        const existingIndex = searchHistory.findIndex(item => item.url === url);
+        
+        if(existingIndex !== -1) {
+            // Remove old entry
+            searchHistory.splice(existingIndex, 1);
+        }
+
+        // Add new entry at the beginning
+        const now = new Date();
+        const timestamp = now.toLocaleTimeString() + ' • ' + now.toLocaleDateString();
+        
+        searchHistory.unshift({
+            url: url,
+            is_safe: is_safe,
+            risk_level: risk_level,
+            fraud_score: fraud_score,
+            timestamp: timestamp
+        });
+
+        // Keep only last 20 searches
+        if(searchHistory.length > 20) {
+            searchHistory = searchHistory.slice(0, 20);
+        }
+
+        // Save to localStorage
+        localStorage.setItem('fraudSearchHistory', JSON.stringify(searchHistory));
+        
+        // Refresh history display
+        displaySearchHistory();
+    }
+
+    // ४. रिपोर्ट फंक्शन
+    async function reportToCommunity() {
+        let url = document.getElementById('url-field').value.trim();
+        if(!url) return;
+
+        const res = await fetch('/report_fraud_url', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({url: url})
+        });
+
+        if(res.ok) {
+            alert("Threat Registered! Link has been blacklisted.");
+            document.getElementById('url-field').value = "";
+            document.getElementById('result-box').style.display = 'none';
+        }
+    }
+</script>
+
+</body>
+</html>

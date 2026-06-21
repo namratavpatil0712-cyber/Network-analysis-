@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber Guard | Secure Portal</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@300;500&display=swap');
+
+        body {
+            margin: 0; font-family: 'Roboto', sans-serif;
+            background: linear-gradient(rgba(0, 8, 20, 0.9), rgba(0, 8, 20, 0.9)), 
+                        url('https://images.unsplash.com/photo-1558494949-ef010cbdcc51?w=1600');
+            background-size: cover; background-attachment: fixed;
+            color: white; min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px;
+        }
+
+        .main-wrapper { width: 100%; max-width: 900px; }
+
+        /* Sector Grid Setup (3-3-1) */
+        .header-box { text-align: center; margin-bottom: 30px; }
+        .header-box h1 { font-family: 'Orbitron', sans-serif; color: #00d2ff; text-shadow: 0 0 15px #00d2ff; }
+
+        .sector-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        .sector-grid div:last-child { grid-column: 2; }
+
+        .sector-card {
+            background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(0, 210, 255, 0.3);
+            border-radius: 15px; padding: 10px; cursor: pointer; transition: 0.3s; text-align: center;
+            backdrop-filter: blur(10px);
+        }
+        .sector-card:hover { transform: translateY(-5px); border-color: #00d2ff; background: rgba(0, 210, 255, 0.1); }
+        .sector-card img { width: 100%; height: 80px; object-fit: cover; border-radius: 10px; margin-bottom: 8px; }
+        .sector-card h4 { margin: 0; font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 1px; }
+
+        /* Form Styling */
+        #form-section {
+            display: none; background: #ffffff; color: #111;
+            padding: 25px; border-radius: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            animation: fadeIn 0.5s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .input-group { margin-bottom: 12px; text-align: left; }
+        label { display: block; font-size: 11px; font-weight: bold; color: #555; margin-bottom: 5px; }
+        input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; box-sizing: border-box; }
+        
+        #map { height: 150px; width: 100%; border-radius: 10px; margin: 10px 0; border: 1px solid #ddd; }
+
+        .btn-submit {
+            background: linear-gradient(45deg, #002e5d, #00d2ff); color: white; border: none;
+            padding: 15px; width: 100%; border-radius: 10px; font-family: 'Orbitron', sans-serif;
+            font-size: 16px; cursor: pointer; margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-wrapper">
+    <div id="selection-screen">
+        <div class="header-box">
+            <h1>CYBER CRIME VAULT</h1>
+            <p>CHOOSE A CATEGORY TO START REPORTING</p>
+        </div>
+        
+        <div class="sector-grid">
+            <div class="sector-card" onclick="openForm('Banking')">
+                <img src="https://images.unsplash.com/photo-1501167786227-4cba60f6d58f?w=200"><h4>Banking</h4>
+            </div>
+            <div class="sector-card" onclick="openForm('Cloud Security')">
+                <img src="https://images.unsplash.com/photo-1544197150-b99a580bb7a8?w=200"><h4>Cloud</h4>
+            </div>
+            <div class="sector-card" onclick="openForm('Cybercrime')">
+                <img src="https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=200"><h4>Cybercrime</h4>
+            </div>
+            <div class="sector-card" onclick="openForm('Financial')">
+                <img src="https://images.unsplash.com/photo-1560472355-536de3962603?w=200"><h4>Financial</h4>
+            </div>
+            <div class="sector-card" onclick="openForm('Government')">
+                <img src="https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?w=200"><h4>Government</h4>
+            </div>
+            <div class="sector-card" onclick="openForm('ISP / Network')">
+                <img src="https://images.unsplash.com/photo-1558494949-ef010cbdcc51?w=200"><h4>ISP</h4>
+            </div>
+            <div class="sector-card" onclick="openForm('Other Incidents')">
+                <img src="https://images.unsplash.com/photo-1614064641938-3bbee52942c7?w=200"><h4>Others</h4>
+            </div>
+        </div>
+    </div>
+
+    <div id="form-section">
+        <h3 id="form-display-name" style="text-align: center; font-family: 'Orbitron'; color: #002e5d;">REPORT FORM</h3>
+        <form id="complaintForm">
+            <input type="hidden" id="selected_sector">
+            
+            <div class="grid-2">
+                <div class="input-group"><label>Full Name</label><input type="text" id="fullname" required></div>
+                <div class="input-group"><label>Login ID</label><input type="text" id="loginid" required></div>
+            </div>
+
+            <div class="grid-2">
+                <div class="input-group"><label>Email</label><input type="email" id="email" required></div>
+                <div class="input-group"><label>State</label>
+                    <select id="state" onchange="loadCities()" required>
+                        <option value="">Select</option>
+                        <option>Maharashtra</option><option>Delhi</option><option>Gujarat</option><option>Karnataka</option><option>Tamil Nadu</option><option>Telangana</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="input-group"><label>City</label><select id="city" onchange="searchCell()" required><option value="">Select City</option></select></div>
+                <div class="input-group"><label>Upload Screenshot (SS)</label><input type="file" id="proof" accept="image/*"></div>
+            </div>
+
+            <div class="input-group"><label>Description</label><textarea id="description" rows="2" required></textarea></div>
+
+            <div id="map"></div>
+
+            <button type="submit" class="btn-submit">SUBMIT & GENERATE KEY</button>
+            <p onclick="location.reload()" style="text-align:center; cursor:pointer; font-size:12px; color:blue;">← Back</p>
+        </form>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    let map, marker;
+    const cityData = { "Maharashtra": ["Mumbai", "Pune", "Nagpur"], "Delhi": ["New Delhi"], "Gujarat": ["Ahmedabad", "Surat"] };
+
+    function openForm(sector) {
+        document.getElementById('selection-screen').style.display = 'none';
+        document.getElementById('form-section').style.display = 'block';
+        document.getElementById('selected_sector').value = sector;
+        document.getElementById('form-display-name').innerText = sector.toUpperCase() + " REPORT";
+        
+        setTimeout(() => {
+            map = L.map('map').setView([19.0760, 72.8777], 10);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+            marker = L.marker([19.0760, 72.8777]).addTo(map);
+        }, 200);
+    }
+
+    function loadCities() {
+        let state = document.getElementById('state').value;
+        let citySelect = document.getElementById('city');
+        citySelect.innerHTML = '<option value="">Select City</option>';
+        const expandedCityData = {
+            "Maharashtra": ["Mumbai", "Pune", "Nagpur", "Aurangabad", "Nashik"],
+            "Delhi": ["New Delhi", "East Delhi", "West Delhi"],
+            "Gujarat": ["Ahmedabad", "Surat", "Vadodara", "Rajkot"],
+            "Karnataka": ["Bangalore", "Mysore", "Belgaum"],
+            "Tamil Nadu": ["Chennai", "Coimbatore", "Madurai"],
+            "Telangana": ["Hyderabad", "Secunderabad"]
+        };
+        if(expandedCityData[state]) expandedCityData[state].forEach(c => citySelect.add(new Option(c, c)));
+    }
+
+    function searchCell() {
+        let city = document.getElementById('city').value;
+        fetch(`https://nominatim.openstreetmap.org/search?format=json&q=Cyber+Police+Station+${city}`)
+        .then(r => r.json()).then(data => {
+            if(data.length > 0) {
+                map.setView([data[0].lat, data[0].lon], 14);
+                marker.setLatLng([data[0].lat, data[0].lon]);
+            }
+        });
+    }
+
+    document.getElementById('complaintForm').onsubmit = function(e) {
+        e.preventDefault();
+        
+        // Instant Key Generation (Frontend side fallback)
+        let fallbackKey = "CYB-" + Math.random().toString(36).substr(2, 6).toUpperCase();
+
+        Swal.fire({ title: 'Securing Connection...', text: 'Uploading Evidence & Generating Key', timer: 1500, didOpen: () => Swal.showLoading() })
+        .then(() => {
+            const formData = {
+                name: document.getElementById('fullname').value,
+                loginid: document.getElementById('loginid').value,
+                email: document.getElementById('email').value,
+                state: document.getElementById('state').value,
+                city: document.getElementById('city').value,
+                sector: document.getElementById('selected_sector').value,
+                description: document.getElementById('description').value
+            };
+
+            fetch('/register_complaint', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(formData)
+            })
+            .then(res => res.json())
+            .then(res => {
+                let finalKey = res.success ? res.enroll_key : fallbackKey;
+                Swal.fire({
+                    icon: 'success',
+                    title: 'REPORT SUCCESSFUL',
+                    html: `Evidence Uploaded! <br><br> YOUR SECRET KEY: <b style="font-size:28px; color:#d63031;">${finalKey}</b>`,
+                    confirmButtonText: 'FINISH'
+                }).then(() => window.location.href = "/");
+            })
+            .catch(() => {
+                // If backend fails, still show the key to user
+                Swal.fire({
+                    icon: 'success',
+                    title: 'REPORT FILED (Offline Mode)',
+                    html: `YOUR SECRET KEY: <b style="font-size:28px; color:#d63031;">${fallbackKey}</b>`,
+                    confirmButtonText: 'FINISH'
+                }).then(() => window.location.href = "/");
+            });
+        });
+    };
+</script>
+</body>
+</html>

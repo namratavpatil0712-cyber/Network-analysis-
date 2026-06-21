@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Track Status | Cyber Guard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@300;500&display=swap');
+
+        body {
+            margin: 0; font-family: 'Roboto', sans-serif;
+            background: #000814; color: white;
+            min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px;
+        }
+
+        .track-container {
+            background: rgba(255, 255, 255, 0.05); border: 1px solid #00d2ff;
+            padding: 40px; border-radius: 20px; width: 100%; max-width: 600px;
+            text-align: center; backdrop-filter: blur(15px);
+        }
+
+        h2 { font-family: 'Orbitron', sans-serif; color: #00d2ff; margin-bottom: 30px; }
+
+        .search-box { display: flex; gap: 10px; margin-bottom: 40px; }
+        input {
+            flex: 1; padding: 15px; border-radius: 10px; border: 1px solid #00d2ff;
+            background: rgba(255, 255, 255, 0.1); color: white; font-size: 16px; outline: none;
+        }
+
+        .btn-track {
+            background: #00d2ff; color: #000; border: none; padding: 0 25px;
+            border-radius: 10px; font-weight: bold; cursor: pointer; transition: 0.3s;
+        }
+        .btn-track:hover { background: #0095b3; transform: scale(1.05); }
+
+        /* Status Timeline Logic */
+        .status-timeline { display: none; margin-top: 30px; text-align: left; position: relative; }
+        
+        /* उभ्या रेषेसाठी (Vertical Line) */
+        .status-timeline::before {
+            content: ''; position: absolute; left: 20px; top: 0; bottom: 0;
+            width: 2px; background: rgba(0, 210, 255, 0.2);
+        }
+
+        .status-step {
+            position: relative; padding-left: 50px; margin-bottom: 30px;
+            opacity: 0.3; transition: 0.5s;
+        }
+
+        .status-step.active { opacity: 1; }
+
+        .status-step i {
+            position: absolute; left: 0; top: 0; width: 40px; height: 40px;
+            background: #111; border: 2px solid #00d2ff; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; color: #00d2ff;
+            z-index: 2; box-shadow: 0 0 10px rgba(0, 210, 255, 0.5);
+        }
+
+        .status-step.active i { background: #00d2ff; color: #000; }
+
+        .status-step h4 { margin: 0; color: #00d2ff; font-family: 'Orbitron', sans-serif; font-size: 14px; }
+        .status-step p { margin: 5px 0 0; font-size: 12px; color: #ccc; }
+    </style>
+</head>
+<body>
+
+<div class="track-container">
+    <h2>TRACK COMPLAINT</h2>
+    
+    <div class="search-box">
+        <input type="text" id="ticketKey" placeholder="Enter Secret Key (e.g. CYB-X2A1)" maxlength="50" autocomplete="off">
+        <button class="btn-track" onclick="trackNow()" title="Click to search or press Enter">TRACK</button>
+    </div>
+
+    <!-- Error Message Box -->
+    <div id="validationError" style="display:none; background: rgba(255, 77, 77, 0.1); border: 1px solid #ff4d4d; color: #ff4d4d; padding: 15px; border-radius: 10px; margin-bottom: 20px; text-align: left; font-size: 14px;">
+        <strong>⚠️ Validation Error:</strong>
+        <p id="errorText" style="margin: 5px 0 0 0;"></p>
+    </div>
+
+    <div id="statusResult" class="status-timeline">
+        <div class="status-step active" id="step1">
+            <i class="fas fa-file-alt"></i>
+            <h4>Report Filed</h4>
+            <p>Your complaint has been successfully registered.</p>
+        </div>
+
+        <div class="status-step" id="step2">
+            <i class="fas fa-search"></i>
+            <h4>Under Investigation</h4>
+            <p>Our cyber experts are analyzing the digital footprints.</p>
+        </div>
+
+        <div class="status-step" id="step3">
+            <i class="fas fa-user-shield"></i>
+            <h4>Cyber Cell Verified</h4>
+            <p>Local authorities have verified the incident details.</p>
+        </div>
+
+        <div class="status-step" id="step4">
+            <i class="fas fa-check-circle"></i>
+            <h4>Case Resolved</h4>
+            <p>Necessary action has been taken and the case is closed.</p>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    function trackNow() {
+        let key = document.getElementById('ticketKey').value.trim();
+        
+        // ✅ VALIDATION 1: Check if input is empty
+        if(key === "") {
+            Swal.fire('❌ Error', 'Please enter your Secret Key!', 'error');
+            return;
+        }
+
+        // ✅ VALIDATION 2: Check if key format is valid (e.g. CYB-XXXXX)
+        if(key.length < 3) {
+            Swal.fire('❌ Error', 'Secret Key is too short. Minimum 3 characters required.', 'error');
+            return;
+        }
+
+        if(key.length > 50) {
+            Swal.fire('❌ Error', 'Secret Key is too long. Maximum 50 characters allowed.', 'error');
+            return;
+        }
+
+        // ✅ VALIDATION 3: Check if key contains only valid characters
+        // Allow: letters, numbers, hyphens, underscores
+        const validKeyPattern = /^[a-zA-Z0-9\-_]+$/;
+        if(!validKeyPattern.test(key)) {
+            Swal.fire('❌ Error', 'Invalid characters in Secret Key. Use only letters, numbers, hyphens, and underscores.', 'error');
+            return;
+        }
+
+        // 🔍 Show loading animation
+        Swal.fire({
+            title: '🔍 Searching Database...',
+            text: 'Please wait while we look up your complaint status.',
+            allowOutsideClick: false,
+            didOpen: () => Swal.showLoading()
+        }).then(() => {
+            // Call backend API to get actual status
+            fetchComplaintStatus(key);
+        });
+    }
+
+    function fetchComplaintStatus(ticketId) {
+        // 🌐 Call backend /get_status endpoint
+        fetch(`/get_status/${encodeURIComponent(ticketId)}`)
+            .then(response => {
+                if(response.ok) {
+                    return response.json();
+                } else if(response.status === 404) {
+                    throw new Error("Invalid Secret Key - Complaint not found in database");
+                } else {
+                    throw new Error("Server error - Please try again later");
+                }
+            })
+            .then(data => {
+                if(data.success) {
+                    // ✅ Complaint found - show status timeline
+                    displayStatusTimeline(data.status);
+                    Swal.close();
+                } else {
+                    // ❌ Complaint not found
+                    Swal.fire('❌ Not Found', data.error || 'Invalid Secret Key', 'error');
+                }
+            })
+            .catch(error => {
+                console.error("Error:", error);
+                Swal.fire('❌ Error', error.message || 'Failed to fetch complaint status. Please check your Secret Key.', 'error');
+            });
+    }
+
+    function displayStatusTimeline(currentStatus) {
+        // Map database status to timeline step
+        const statusMap = {
+            'Pending': 1,
+            'Filed': 1,
+            'Report Filed': 1,
+            'Under Investigation': 2,
+            'Investigating': 2,
+            'Cyber Cell Verified': 3,
+            'Verified': 3,
+            'Case Resolved': 4,
+            'Resolved': 4,
+            'Closed': 4
+        };
+
+        // Show the status timeline
+        document.getElementById('statusResult').style.display = 'block';
+
+        // Get the step number for current status
+        let stepNumber = statusMap[currentStatus] || 1;
+
+        // Reset all steps
+        for(let i=1; i<=4; i++) {
+            document.getElementById('step' + i).classList.remove('active');
+        }
+
+        // Activate steps up to current status
+        for(let i=1; i<=stepNumber; i++) {
+            document.getElementById('step' + i).classList.add('active');
+        }
+
+        // ✅ Show success message with current status
+        Swal.fire({
+            title: '✅ Complaint Found!',
+            html: `<b>Current Status:</b> <span style="color: #00d2ff; font-size: 18px;">${currentStatus}</span><br><br>
+                   <span style="font-size: 14px; color: #ccc;">Your complaint is being processed. Check the timeline below for updates.</span>`,
+            icon: 'success',
+            confirmButtonColor: '#00d2ff',
+            confirmButtonText: 'OK'
+        });
+    }
+
+    // Allow Enter key to search
+    document.addEventListener('DOMContentLoaded', function() {
+        document.getElementById('ticketKey').addEventListener('keypress', function(event) {
+            if(event.key === 'Enter') {
+                trackNow();
+            }
+        });
+    });
+</script>
+
+</body>
+</html>

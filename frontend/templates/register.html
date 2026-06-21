@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber Crime Reporting Portal</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #003366;
+            --secondary: #00a8ff;
+            --glass: rgba(255, 255, 255, 0.95);
+        }
+
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background: url('https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=1920&q=80') no-repeat center center fixed;
+            background-size: cover;
+            margin: 0; padding: 0; color: #333;
+        }
+
+        /* Navbar Styling */
+        .navbar {
+            background: var(--primary);
+            display: flex;
+            justify-content: center;
+            padding: 10px 0;
+            gap: 20px;
+            position: sticky; top: 0; z-index: 1000;
+        }
+
+        .navbar a {
+            color: white; text-decoration: none; font-weight: bold; padding: 10px 20px;
+            border-radius: 5px; transition: 0.3s; cursor: pointer;
+        }
+
+        .navbar a:hover, .navbar a.active { background: var(--secondary); }
+
+        .container { 
+            max-width: 900px; margin: 40px auto; background: var(--glass); 
+            padding: 30px; border-radius: 15px; box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+            backdrop-filter: blur(10px);
+            display: none; /* सुरुवातीला सर्व लपलेले असतील */
+        }
+
+        /* Show active section */
+        .active-section { display: block; animation: fadeIn 0.5s; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Form Elements */
+        .grid-form { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .full-width { grid-column: span 2; }
+        input, select, textarea { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 6px; }
+        .btn-submit { background: var(--primary); color: white; padding: 12px; border: none; border-radius: 6px; width: 100%; cursor: pointer; font-weight: bold; margin-top: 15px; }
+        .btn-submit:hover { background: var(--secondary); }
+
+        /* Map */
+        #map { height: 250px; border-radius: 10px; margin: 10px 0; border: 1px solid #ddd; }
+
+        /* Sector Grid */
+        .sector-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+        .sector-card { background: #f8f9fa; padding: 15px; border-radius: 8px; text-align: center; cursor: pointer; border: 2px solid transparent; transition: 0.2s; }
+        .sector-card:hover { border-color: var(--secondary); }
+        .sector-card.active { border-color: var(--secondary); background: #eef7ff; }
+
+        /* Sign In Box (Initial) */
+        #login-section { display: block; max-width: 400px; }
+    </style>
+</head>
+<body>
+
+<div class="navbar">
+    <a onclick="showSection('login-section')" id="nav-home"><i class="fas fa-home"></i> HOME</a>
+    <a onclick="showSection('register-section')"><i class="fas fa-edit"></i> REGISTER COMPLAINT</a>
+    <a onclick="showSection('track-section')"><i class="fas fa-search"></i> TRACK COMPLAINT</a>
+    <a onclick="showSection('fraud-section')"><i class="fas fa-shield-virus"></i> FRAUD CHECK</a>
+    <a onclick="showSection('contact-section')"><i class="fas fa-phone"></i> CONTACT</a>
+</div>
+
+<div class="container active-section" id="login-section" style="max-width: 400px;">
+    <h2 style="text-align:center;">Secure Access</h2>
+    <form>
+        <label>User ID</label>
+        <input type="text" placeholder="Enter Email/ID">
+        <label>Access Key</label>
+        <input type="password" placeholder="********">
+        <button type="button" class="btn-submit">SIGN IN TO PORTAL</button>
+    </form>
+</div>
+
+<div class="container" id="register-section">
+    <h2><i class="fas fa-shield-alt"></i> Register Your Complaint</h2>
+    <label>Select Sector:</label>
+    <div class="sector-grid">
+        <div class="sector-card" onclick="selectSector('Banking', this)"><i class="fas fa-university"></i><br>Banking</div>
+        <div class="sector-card" onclick="selectSector('Social Media', this)"><i class="fab fa-instagram"></i><br>Social Media</div>
+        <div class="sector-card" onclick="selectSector('E-Commerce', this)"><i class="fas fa-shopping-cart"></i><br>Shopping</div>
+    </div>
+    <form onsubmit="generateTicket(event)">
+        <input type="hidden" id="selected_sector" value="Other">
+        <div class="grid-form">
+            <input type="text" placeholder="Full Name" required>
+            <input type="tel" placeholder="Contact Number" required>
+            <div class="full-width">
+                <div id="map"></div>
+                <p id="location-text" style="font-size: 12px; color: #666;">Click on map to pin location</p>
+                <input type="hidden" id="lat"><input type="hidden" id="lng">
+            </div>
+            <textarea class="full-width" placeholder="Describe the incident..." rows="3"></textarea>
+        </div>
+        <button type="submit" class="btn-submit">SUBMIT REPORT</button>
+    </form>
+</div>
+
+<div class="container" id="track-section" style="max-width: 500px;">
+    <h2>Track Complaint Status</h2>
+    <p>Enter your tracking ID below to check the current status.</p>
+    <input type="text" placeholder="Ex: CYB-2024-XXXX">
+    <button class="btn-submit">TRACK STATUS</button>
+</div>
+
+<div class="container" id="fraud-section" style="max-width: 500px;">
+    <h2>Fraud Link/Number Check</h2>
+    <p>Check if a website link or phone number is flagged as malicious.</p>
+    <input type="text" placeholder="Enter URL or Mobile Number">
+    <button class="btn-submit">VERIFY NOW</button>
+</div>
+
+<div class="container" id="contact-section" style="max-width: 500px; text-align: center;">
+    <h2>Contact Us</h2>
+    <p><i class="fas fa-headset"></i> National Cyber Helpline: <strong>1930</strong></p>
+    <p><i class="fas fa-envelope"></i> Email: support-cyber@gov.in</p>
+    <p><i class="fas fa-map-marker-alt"></i> New Delhi, India</p>
+</div>
+
+<div class="container" id="ticket-display" style="text-align: center;">
+    <i class="fas fa-check-circle" style="font-size: 50px; color: green;"></i>
+    <h2>Registered Successfully!</h2>
+    <p>Tracking ID: <strong id="unique-id" style="color: var(--secondary);"></strong></p>
+    <button onclick="showSection('login-section')" class="btn-submit">Back to Home</button>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    // १. विभाग बदलण्याचे (Sections Switch) फंक्शन
+    function showSection(id) {
+        // सर्व कंटेनर्स लपवा
+        document.querySelectorAll('.container').forEach(c => c.classList.remove('active-section'));
+        // क्लिक केलेला कंटेनर दाखवा
+        document.getElementById(id).classList.add('active-section');
+        
+        // जर रजिस्ट्रेशन विभाग उघडला तर मॅप लोड करा
+        if(id === 'register-section') {
+            setTimeout(() => { map.invalidateSize(); }, 200);
+        }
+    }
+
+    // २. मॅप सेटिंग
+    var map = L.map('map').setView([19.0760, 72.8777], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+    var marker;
+    map.on('click', function(e) {
+        if (marker) marker.setLatLng(e.latlng);
+        else marker = L.marker(e.latlng).addTo(map);
+        document.getElementById('lat').value = e.latlng.lat;
+        document.getElementById('lng').value = e.latlng.lng;
+        document.getElementById('location-text').innerText = "Location Fixed!";
+    });
+
+    // ३. सेक्टर निवडणे
+    function selectSector(name, element) {
+        document.querySelectorAll('.sector-card').forEach(c => c.classList.remove('active'));
+        element.classList.add('active');
+        document.getElementById('selected_sector').value = name;
+    }
+
+    // ४. तिकीट जनरेशन
+    function generateTicket(event) {
+        event.preventDefault();
+        const ticketID = `CYB-${new Date().getFullYear()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+        document.getElementById('register-section').classList.remove('active-section');
+        document.getElementById('ticket-display').classList.add('active-section');
+        document.getElementById('unique-id').innerText = ticketID;
+    }
+</script>
+
+</body>
+</html>
